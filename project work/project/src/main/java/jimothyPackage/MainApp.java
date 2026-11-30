@@ -166,7 +166,7 @@ public class MainApp
             showResult(svgContent, engravings, true);
         }
 
-        // crate - does not yet work
+        // crate (open top, handle hole in every wall)
         else if(whatIsIt.contains("4") || whatIsIt.contains("crate"))
         {
             System.out.println("Enter all necessary measurements:\nFormat: \"length width height toothWidth (optional) engraving\"\n Note: typing the word \"engraving\" will take you to a different screen.\n");
@@ -181,16 +181,17 @@ public class MainApp
 
             if(engraveQuestion)
             {
-                engravings = EngravingMenu.ask(prompter, SimpleBox.ENGRAVABLE_PANELS);
+                engravings = EngravingMenu.ask(prompter, CrateBox.ENGRAVABLE_PANELS);
             }
             
             
             // actually make an SVG 
 
-            String svgContent = generateSimpleBoxSVG(width, length, height, teeth, engravings);
+            String svgContent = generateCrateSVG(width, length, height, teeth, engravings);
             
             System.out.println("Enter a file name, or type nothing to automatically generate one:\n");
             String fileName = scanner.nextLine().trim();
+            System.out.println("\n");
             if(fileName.equals("")) // if it is empty, give it a name
             {
                 fileName = "fileFinalRealV2-DoNotOverwrite(2).svg";
@@ -302,6 +303,11 @@ public class MainApp
         return SlidingBox.generateBoxSVG(width, height, depth, toothWidth, engravings);
     }
 
+    private static String generateCrateSVG(double width, double depth, double height, double toothWidth, EngravingPlan engravings) 
+    {
+        return CrateBox.generateBoxSVG(width, height, depth, toothWidth, engravings);
+    }
+
     private static String generateSimpleBoxSVG(double width, double depth, double height, double toothWidth, EngravingPlan engravings) 
     {
         return SimpleBox.generateBoxSVG(width, height, depth, toothWidth, engravings);
@@ -312,15 +318,18 @@ public class MainApp
             One-line usage:
               simple  LENGTH WIDTH HEIGHT TOOTH [options]
               sliding LENGTH WIDTH HEIGHT TOOTH [options]
+              crate   LENGTH WIDTH HEIGHT TOOTH [options]
               note    STYLE [options]          (STYLE: 1 = sticky note, 2 = index card)
             Example:
               simple 100 80 60 5 --text "Sarah's|Recipes" --font serif
             The file is saved in your Downloads folder.
             Panels for --on: simple: %s
                              sliding: %s
+                             crate: %s
                              note: %s
             """.formatted(String.join(", ", dashed(SimpleBox.ENGRAVABLE_PANELS)),
                           String.join(", ", dashed(SlidingBox.ENGRAVABLE_PANELS)),
+                          String.join(", ", dashed(CrateBox.ENGRAVABLE_PANELS)),
                           String.join(", ", dashed(NoteHolderBox.ENGRAVABLE_PANELS)));
 
     private static List<String> dashed(List<String> panels)
@@ -361,6 +370,14 @@ public class MainApp
                 svgContent = generateSlidingBoxSVG(n[1], n[0], n[2], n[3], line.plan());
                 fileName = String.format("sliding_box_%.0fx%.0fx%.0f_t%.0f", n[0], n[1], n[2], n[3]);
             }
+            else if(box.contains("crate") || box.equals("4"))
+            {
+                line = CommandLine.parse(rest, CrateBox.ENGRAVABLE_PANELS);
+                if(line.help()) { System.out.println(ONE_LINE_USAGE + "\n" + CommandLine.optionsHelp(CrateBox.ENGRAVABLE_PANELS)); return; }
+                double[] n = line.positiveNumbers("length", "width", "height", "tooth width");
+                svgContent = generateCrateSVG(n[1], n[0], n[2], n[3], line.plan());
+                fileName = String.format("crate_%.0fx%.0fx%.0f_t%.0f", n[0], n[1], n[2], n[3]);
+            }
             else if(box.contains("note") || box.contains("sticky") || box.equals("2"))
             {
                 line = CommandLine.parse(rest, NoteHolderBox.ENGRAVABLE_PANELS);
@@ -379,7 +396,7 @@ public class MainApp
             }
             else
             {
-                throw new IllegalArgumentException("unknown box type: " + args[0] + " (use simple, sliding or note)");
+                throw new IllegalArgumentException("unknown box type: " + args[0] + " (use simple, sliding, crate or note)");
             }
 
             saveSVG(fileName, svgContent);
