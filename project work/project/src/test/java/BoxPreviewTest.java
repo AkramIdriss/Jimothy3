@@ -33,6 +33,11 @@ public class BoxPreviewTest {
     }
 
     @Test
+    public void crateIncludingItsHandleHoles() {
+        check(CrateBox.generateBoxSVG(100, 60, 150, 5, "Toys"), "Front", "Bottom", "Back", "TOYS");
+    }
+
+    @Test
     public void noteHolder() {
         check(NoteHolderBox.generateBoxSVG(2, "Isaac"),
                 "Back Panel", "ISAAC");
