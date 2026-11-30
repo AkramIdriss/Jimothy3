@@ -15,6 +15,7 @@ builds every panel with interlocking finger joints, ready to send to a laser cut
 assuming 3 mm material. |
 | **Note Holder** | A holder for sticky notes (86 mm wide) or index cards (138 mm wide). It can have engravings on the
 bottom, back and side panels. |
+| **Crate** | An open-top crate with a rounded handle hole in all four walls (up to 100 × 25 mm, smaller on small crates). It can have engravings on the front, back, sides and bottom; on the walls they go below the handle. |
 
 ## Requirements
 
@@ -43,12 +44,13 @@ Put the box, measurements and engravings straight on the command:
 mvn compile exec:java -Dexec.args="simple 100 80 60 5 --text 'Sarah''s|Recipes' --font serif"
 mvn compile exec:java -Dexec.args="sliding 100 80 60 5 --text Pencils --on outer-top --logo logo.svg --on inner-front"
 mvn compile exec:java -Dexec.args="note 1 --picture cat.png --on back"
+mvn compile exec:java -Dexec.args="crate 200 150 100 6 --text Toys --on front"
 ```
 Or, after `mvn compile`, without Maven:
 ```bash
 java -cp target/classes jimothypackage.MainApp simple 100 80 60 5 --text "Sarah's|Recipes" --font serif
 ```
-`simple` and `sliding` take `LENGTH WIDTH HEIGHT TOOTH`. `note` takes a style: `1` (sticky note) or `2` (index card).
+`simple`, `sliding` and `crate` take `LENGTH WIDTH HEIGHT TOOTH`. `note` takes a style: `1` (sticky note) or `2` (index card).
 
 | Option | Meaning |
 |--------|---------|
@@ -90,6 +92,7 @@ src/
 |   |   |   +-- SimpleBox.java       # Simple box SVG generator
 |   |   |   +-- SlidingBox.java      # Sliding box + drawer SVG generator
 |   |   |   +-- NoteHolderBox.java   # Sticky note / index card holder SVG generator
+|   |   |   +-- CrateBox.java        # Open-top crate with handle holes SVG generator
 |   |   +-- engraving/               # Text / logo / picture engravings shared by all boxes
 |   +-- resources/UI/images/     # Logos and box preview images
 +-- test/java/                   # JUnit tests for each box type
