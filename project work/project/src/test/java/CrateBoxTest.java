@@ -1,0 +1,239 @@
+/*
+
+CrateBoxTest.java
+tests the crate box type
+
+Sarah Rawls - smr23a
+Akram Idriss - ami22a
+Isaac England - ile22a
+
+*/
+package jimothypackage;
+
+import static org.junit.Assert.*;
+
+import java.awt.geom.Rectangle2D;
+
+import engraving.Bounds;
+import engraving.EngravingPlan;
+import engraving.SvgAssert;
+import org.junit.Test;
+
+public class CrateBoxTest {
+
+    /**
+     * A crate has no lid, so the walls' top edge is one straight line:
+     * the path goes straight from the top-left corner to the top-right corner.
+     */
+    @Test
+    public void wallTopEdgeIsFlat() {
+        String front = CrateBox.makeWallPanelPath(0, 0, 100, 60, 5, false);
+        assertTrue(front, front.startsWith("M 0.000 0.000 H 100.000 V 10.000 "));
+        assertTrue(front.endsWith("Z"));
+    }
+
+    /**
+     * Front/back and side walls mate at the corners, so their side teeth are
+     * opposites: front teeth cut 3 mm in (x = 97, x = 3), side teeth stick
+     * 3 mm out (x = 103, x = -3).
+     */
+    @Test
+    public void frontAndSideWallsHaveOppositeTeeth() {
+        String front = CrateBox.makeWallPanelPath(0, 0, 100, 60, 5, false);
+        String side  = CrateBox.makeWallPanelPath(0, 0, 100, 60, 5, true);
+
+        assertTrue(front.contains("H 97.000 "));
+        assertTrue(front.contains("H 3.000 "));
+        assertFalse(front.contains("H 103.000 "));
+        assertFalse(front.contains("H -3.000 "));
+
+        assertTrue(side.contains("H 103.000 "));
+        assertTrue(side.contains("H -3.000 "));
+        assertFalse(side.contains("H 97.000 "));
+        assertFalse(side.contains("H 3.000 "));
+    }
+
+    /**
+     * The bottom edge of each wall has one slot per tooth of the bottom panel:
+     * for a 100 mm wall with 5 mm teeth that is (100 - 20) / 10 = 8 slots
+     * dropping 3 mm below the 60 mm edge.
+     */
+    @Test
+    public void wallBottomEdgeMatchesBottomPanel() {
+        String front = CrateBox.makeWallPanelPath(0, 0, 100, 60, 5, false);
+        assertEquals(8, front.split("V 63\\.000 ", -1).length - 1);
+    }
+
+    /**
+     * Invalid tooth width / size values fall back the same way as SimpleBox.
+     */
+    @Test
+    public void wallClampsInvalidInputs() {
+        assertEquals(CrateBox.makeWallPanelPath(0, 0, 100, 60, 2.0, false),
+                     CrateBox.makeWallPanelPath(0, 0, 100, 60, 0, false));
+        assertEquals(CrateBox.makeWallPanelPath(0, 0, 1.0, 60, 5, false),
+                     CrateBox.makeWallPanelPath(0, 0, -5, 60, 5, false));
+    }
+
+    /**
+     * The handle hole is centred, 10 mm below the top, and limited to
+     * 100 mm wide and a quarter of the wall height.
+     * 150 x 60 wall: 100 wide, 15 tall, at x = 25.
+     * 300 x 200 wall: full-size 100 x 25 hole at x = 100.
+     */
+    @Test
+    public void handleHoleSizeAndPlacement() {
+        Bounds small = CrateBox.handleHole(0, 0, 150, 60, 5);
+        assertEquals(25.0, small.x(), 1e-9);
+        assertEquals(10.0, small.y(), 1e-9);
+        assertEquals(100.0, small.width(), 1e-9);
+        assertEquals(15.0, small.height(), 1e-9);
+
+        Bounds big = CrateBox.handleHole(0, 0, 300, 200, 5);
+        assertEquals(100.0, big.x(), 1e-9);
+        assertEquals(100.0, big.width(), 1e-9);
+        assertEquals(25.0, big.height(), 1e-9);
+    }
+
+    /**
+     * A wall too narrow or too short for fingers gets no handle hole at all,
+     * rather than a sliver.
+     */
+    @Test
+    public void tinyWallsGetNoHandle() {
+        assertNull(CrateBox.handleHole(0, 0, 40, 60, 5));
+        assertNull(CrateBox.handleHole(0, 0, 150, 30, 5));
+        assertFalse(CrateBox.makeSidePanelPath(0, 0, 40, 60, 5).contains(" A "));
+    }
+
+    /**
+     * The handle hole is a closed rounded slot: four arcs, inside the wall.
+     */
+    @Test
+    public void handleHoleIsRoundedAndClosed() {
+        String hole = CrateBox.makeHandleHolePath(new Bounds(25, 10, 100, 20));
+        assertTrue(hole.startsWith("M 35.000 10.000 "));
+        assertEquals(4, hole.split(" A ", -1).length - 1);
+        assertTrue(hole.endsWith("Z"));
+    }
+
+    /**
+     * Every wall carries a handle, like the Boxes.py crate: front/back and both sides.
+     * The plain wall shape (no handle) has no arcs.
+     */
+    @Test
+    public void allFourWallsHaveHandles() {
+        assertTrue(CrateBox.makeSidePanelPath(0, 0, 150, 60, 5).contains(" A "));
+        assertTrue(CrateBox.makeFrontPanelPath(0, 0, 100, 60, 5).contains(" A "));
+        assertFalse(CrateBox.makeWallPanelPath(0, 0, 100, 60, 5, false).contains(" A "));
+
+        String svg = CrateBox.generateBoxSVG(100, 60, 150, 5, "");
+        int handles = 0;
+        for (String line : svg.split("\n")) {
+            if (line.contains("class='cut'") && line.contains(" A ")) handles++;
+        }
+        assertEquals("One handle per wall", 4, handles);
+    }
+
+    /**
+     * The front wall keeps its teeth facing in once the handle is added,
+     * so it still mates with the side walls.
+     */
+    @Test
+    public void frontWallWithHandleKeepsItsJoints() {
+        String front = CrateBox.makeFrontPanelPath(0, 0, 100, 60, 5);
+        assertTrue(front.startsWith(CrateBox.makeWallPanelPath(0, 0, 100, 60, 5, false)));
+    }
+
+    /**
+     * A crate is five labelled panels: front, back, two sides and bottom. No top.
+     */
+    @Test
+    public void generateBoxSvgHasFivePanelsAndNoTop() {
+        String svg = CrateBox.generateBoxSVG(100, 60, 150, 5, "");
+
+        assertTrue(svg.startsWith("<?xml"));
+        assertTrue(svg.endsWith("</svg>"));
+        assertEquals(5, svg.split("class='cut'", -1).length - 1);
+        for (String label : new String[] { ">Front<", ">Back<", ">Side (Right)<", ">Side (Left)<", ">Bottom<" }) {
+            assertTrue("Missing label " + label, svg.contains(label));
+        }
+        assertFalse(svg.contains(">Top<"));
+    }
+
+    @Test
+    public void generateBoxSvgRejectsNonPositiveInputs() {
+        assertEquals("", CrateBox.generateBoxSVG(0, 60, 80, 5, ""));
+        assertEquals("", CrateBox.generateBoxSVG(100, -1, 80, 5, ""));
+        assertEquals("", CrateBox.generateBoxSVG(100, 60, 0, 5, ""));
+        assertEquals("", CrateBox.generateBoxSVG(100, 60, 80, 0, ""));
+    }
+
+    // ---- engraving (week 2) ----
+
+    /**
+     * Plain text goes on the front and back walls, trimmed and in capitals; blank text adds nothing.
+     */
+    @Test
+    public void textEngravesFrontAndBack() {
+        String withName = CrateBox.generateBoxSVG(100, 60, 150, 5, "  Toys  ");
+        String blank    = CrateBox.generateBoxSVG(100, 60, 150, 5, "   ");
+
+        assertEquals(2, withName.split("data-text='TOYS'", -1).length - 1);
+        assertEquals(0, SvgAssert.countEngravings(blank));
+    }
+
+    /**
+     * Every panel on the list can actually be engraved.
+     */
+    @Test
+    public void everyListedPanelCanBeEngraved() {
+        for (String panel : CrateBox.ENGRAVABLE_PANELS) {
+            String svg = CrateBox.generateBoxSVG(100, 60, 150, 5, EngravingPlan.fromText("AB", panel));
+            assertEquals("Nothing engraved on " + panel, 1, SvgAssert.countEngravings(svg));
+        }
+    }
+
+    /**
+     * On a side wall the engraving goes below the handle hole, never over it.
+     * For 100 x 60 x 150 the right side wall is at (200, 50), 150 x 60, and the
+     * hole is 15 mm tall starting 10 mm down, so the engraving must stay
+     * inside y = 78 .. 110.
+     */
+    @Test
+    public void sideEngravingStaysBelowHandle() {
+        String svg = CrateBox.generateBoxSVG(100, 60, 150, 5,
+                EngravingPlan.fromText("ABCDEFGHIJKLMNOP", CrateBox.RIGHT_SIDE));
+
+        SvgAssert.assertPathsInside(svg, new Bounds(200, 78, 150, 32));
+        Rectangle2D box = SvgAssert.engravePathBounds(svg);
+        assertTrue("Engraving overlaps the handle hole", box.getMinY() > 75.0);
+    }
+
+    /**
+     * The front and back walls have handles too, so their engraving also goes
+     * below the hole. For 100 x 60 x 150 the front wall is at (50, 50), 100 x 60,
+     * and its 74 x 15 hole starts 10 mm down, leaving y = 78 .. 110.
+     * The back wall is the same, one row lower at y = 160.
+     */
+    @Test
+    public void frontAndBackEngravingStaysBelowHandle() {
+        String name = "ABCDEFGHIJKLMNOPQRSTUVWXYZABCD";
+
+        SvgAssert.assertPathsInside(CrateBox.generateBoxSVG(100, 60, 150, 5,
+                EngravingPlan.fromText(name, CrateBox.FRONT)), new Bounds(50, 78, 100, 32));
+        SvgAssert.assertPathsInside(CrateBox.generateBoxSVG(100, 60, 150, 5,
+                EngravingPlan.fromText(name, CrateBox.BACK)), new Bounds(50, 188, 100, 32));
+    }
+
+    /**
+     * On a wall too small for a handle, the whole wall is free for engraving.
+     * 40 x 60 x 40 crate: front wall at (50, 50), 40 x 60, no hole.
+     */
+    @Test
+    public void wallWithoutHandleUsesWholeWallForEngraving() {
+        String svg = CrateBox.generateBoxSVG(40, 60, 40, 5, EngravingPlan.fromText("AB", CrateBox.FRONT));
+        Rectangle2D box = SvgAssert.engravePathBounds(svg);
+        assertEquals(80.0, box.getCenterY(), 1.0);
+    }
+}
