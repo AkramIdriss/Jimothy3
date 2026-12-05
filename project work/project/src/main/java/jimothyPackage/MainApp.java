@@ -236,7 +236,7 @@ public class MainApp
             showResult(svgContent, engravings, true);
         }
 
-        // flex box - does not yet work
+        // flex box (rounded corners, living hinge, latching lid)
         else if(whatIsIt.contains("6") || whatIsIt.contains("flex"))
         {
             System.out.println("Enter all necessary measurements:\nFormat: \"length width height toothWidth (optional) engraving\"\n Note: typing the word \"engraving\" will take you to a different screen.\n");
@@ -251,13 +251,13 @@ public class MainApp
 
             if(engraveQuestion)
             {
-                engravings = EngravingMenu.ask(prompter, SimpleBox.ENGRAVABLE_PANELS);
+                engravings = EngravingMenu.ask(prompter, FlexBox.ENGRAVABLE_PANELS);
             }
             
             
             // actually make an SVG 
 
-            String svgContent = generateSimpleBoxSVG(width, length, height, teeth, engravings);
+            String svgContent = generateFlexBoxSVG(width, length, height, teeth, engravings);
             
             System.out.println("Enter a file name, or type nothing to automatically generate one:\n");
             String fileName = scanner.nextLine().trim();
@@ -308,6 +308,11 @@ public class MainApp
         return CrateBox.generateBoxSVG(width, height, depth, toothWidth, engravings);
     }
 
+    private static String generateFlexBoxSVG(double width, double depth, double height, double toothWidth, EngravingPlan engravings) 
+    {
+        return FlexBox.generateBoxSVG(width, height, depth, toothWidth, engravings);
+    }
+
     private static String generateSimpleBoxSVG(double width, double depth, double height, double toothWidth, EngravingPlan engravings) 
     {
         return SimpleBox.generateBoxSVG(width, height, depth, toothWidth, engravings);
@@ -319,6 +324,7 @@ public class MainApp
               simple  LENGTH WIDTH HEIGHT TOOTH [options]
               sliding LENGTH WIDTH HEIGHT TOOTH [options]
               crate   LENGTH WIDTH HEIGHT TOOTH [options]
+              flex    LENGTH WIDTH HEIGHT TOOTH [options]
               note    STYLE [options]          (STYLE: 1 = sticky note, 2 = index card)
             Example:
               simple 100 80 60 5 --text "Sarah's|Recipes" --font serif
@@ -326,10 +332,12 @@ public class MainApp
             Panels for --on: simple: %s
                              sliding: %s
                              crate: %s
+                             flex: %s
                              note: %s
             """.formatted(String.join(", ", dashed(SimpleBox.ENGRAVABLE_PANELS)),
                           String.join(", ", dashed(SlidingBox.ENGRAVABLE_PANELS)),
                           String.join(", ", dashed(CrateBox.ENGRAVABLE_PANELS)),
+                          String.join(", ", dashed(FlexBox.ENGRAVABLE_PANELS)),
                           String.join(", ", dashed(NoteHolderBox.ENGRAVABLE_PANELS)));
 
     private static List<String> dashed(List<String> panels)
@@ -378,6 +386,14 @@ public class MainApp
                 svgContent = generateCrateSVG(n[1], n[0], n[2], n[3], line.plan());
                 fileName = String.format("crate_%.0fx%.0fx%.0f_t%.0f", n[0], n[1], n[2], n[3]);
             }
+            else if(box.contains("flex") || box.equals("6"))
+            {
+                line = CommandLine.parse(rest, FlexBox.ENGRAVABLE_PANELS);
+                if(line.help()) { System.out.println(ONE_LINE_USAGE + "\n" + CommandLine.optionsHelp(FlexBox.ENGRAVABLE_PANELS)); return; }
+                double[] n = line.positiveNumbers("length", "width", "height", "tooth width");
+                svgContent = generateFlexBoxSVG(n[1], n[0], n[2], n[3], line.plan());
+                fileName = String.format("flex_box_%.0fx%.0fx%.0f_t%.0f", n[0], n[1], n[2], n[3]);
+            }
             else if(box.contains("note") || box.contains("sticky") || box.equals("2"))
             {
                 line = CommandLine.parse(rest, NoteHolderBox.ENGRAVABLE_PANELS);
@@ -396,7 +412,7 @@ public class MainApp
             }
             else
             {
-                throw new IllegalArgumentException("unknown box type: " + args[0] + " (use simple, sliding, crate or note)");
+                throw new IllegalArgumentException("unknown box type: " + args[0] + " (use simple, sliding, crate, flex or note)");
             }
 
             saveSVG(fileName, svgContent);

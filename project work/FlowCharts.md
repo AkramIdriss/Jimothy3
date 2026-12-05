@@ -46,7 +46,7 @@ flowchart TD
     G --> Z
 ```
 
-Crate, hinge, and flex boxes aren't built yet, so for now they make a simple box. In one-line mode the file name is made up from the box and its size, so there is no file name question.
+The Note Holder is the one exception to the error path: in question mode, an invalid style falls back to the sticky note holder and the program carries on.
 
 ## 2. One-Line Options (`CommandLine.java`)
 
