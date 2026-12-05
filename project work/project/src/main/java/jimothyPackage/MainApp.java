@@ -318,6 +318,11 @@ public class MainApp
         return SimpleBox.generateBoxSVG(width, height, depth, toothWidth, engravings);
     }
 
+    private static String generateHingeBoxSVG(double width, double depth, double height, double toothWidth, EngravingPlan engravings) 
+    {
+        return HingeBox.generateBoxSVG(width, height, depth, toothWidth, engravings);
+    }
+
     // one-line mode: MainApp BOX numbers... [engraving options]
     private static final String ONE_LINE_USAGE = """
             One-line usage:
@@ -370,6 +375,22 @@ public class MainApp
                 svgContent = generateSimpleBoxSVG(n[1], n[0], n[2], n[3], line.plan());
                 fileName = String.format("simple_box_%.0fx%.0fx%.0f_t%.0f", n[0], n[1], n[2], n[3]);
             }
+            else if(box.contains("note") || box.contains("sticky") || box.equals("2"))
+            {
+                line = CommandLine.parse(rest, NoteHolderBox.ENGRAVABLE_PANELS);
+                if(line.help()) { System.out.println(ONE_LINE_USAGE + "\n" + CommandLine.optionsHelp(NoteHolderBox.ENGRAVABLE_PANELS)); return; }
+                if(line.positional().size() != 1)
+                {
+                    throw new IllegalArgumentException("note needs one STYLE: 1 (sticky note) or 2 (index card)");
+                }
+                String style = line.positional().get(0).toLowerCase();
+                svgContent = generateNoteHolderSVG(style, line.plan());
+                if(svgContent.isEmpty())
+                {
+                    throw new IllegalArgumentException("unknown note holder style: " + style);
+                }
+                fileName = "note_holder_" + style;
+            }
             else if(box.contains("slid") || box.equals("3"))
             {
                 line = CommandLine.parse(rest, SlidingBox.ENGRAVABLE_PANELS);
@@ -386,6 +407,14 @@ public class MainApp
                 svgContent = generateCrateSVG(n[1], n[0], n[2], n[3], line.plan());
                 fileName = String.format("crate_%.0fx%.0fx%.0f_t%.0f", n[0], n[1], n[2], n[3]);
             }
+            else if(box.contains("hing") || box.equals("5"))
+            {
+                line = CommandLine.parse(rest, CrateBox.ENGRAVABLE_PANELS);
+                if(line.help()) { System.out.println(ONE_LINE_USAGE + "\n" + CommandLine.optionsHelp(CrateBox.ENGRAVABLE_PANELS)); return; }
+                double[] n = line.positiveNumbers("length", "width", "height", "tooth width");
+                svgContent = generateHingeBoxSVG(n[1], n[0], n[2], n[3], line.plan());
+                fileName = String.format("hinge_%.0fx%.0fx%.0f_t%.0f", n[0], n[1], n[2], n[3]);
+            }
             else if(box.contains("flex") || box.equals("6"))
             {
                 line = CommandLine.parse(rest, FlexBox.ENGRAVABLE_PANELS);
@@ -393,22 +422,6 @@ public class MainApp
                 double[] n = line.positiveNumbers("length", "width", "height", "tooth width");
                 svgContent = generateFlexBoxSVG(n[1], n[0], n[2], n[3], line.plan());
                 fileName = String.format("flex_box_%.0fx%.0fx%.0f_t%.0f", n[0], n[1], n[2], n[3]);
-            }
-            else if(box.contains("note") || box.contains("sticky") || box.equals("2"))
-            {
-                line = CommandLine.parse(rest, NoteHolderBox.ENGRAVABLE_PANELS);
-                if(line.help()) { System.out.println(ONE_LINE_USAGE + "\n" + CommandLine.optionsHelp(NoteHolderBox.ENGRAVABLE_PANELS)); return; }
-                if(line.positional().size() != 1)
-                {
-                    throw new IllegalArgumentException("note needs one STYLE: 1 (sticky note) or 2 (index card)");
-                }
-                String style = line.positional().get(0).toLowerCase();
-                svgContent = generateNoteHolderSVG(style, line.plan());
-                if(svgContent.isEmpty())
-                {
-                    throw new IllegalArgumentException("unknown note holder style: " + style);
-                }
-                fileName = "note_holder_" + style;
             }
             else
             {
