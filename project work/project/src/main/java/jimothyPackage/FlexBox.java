@@ -307,9 +307,7 @@ public class FlexBox
         return result;
     }
 
-    // ------------------------------------------------------------------------------------------------
-    // the whole sheet
-    // ------------------------------------------------------------------------------------------------
+    // whole sheet
 
     // generates the SVG of the box, engraving the text (if any) on the lid and the front
     public static String generateBoxSVG(double width, double height, double depth, double toothWidth, String engraving)

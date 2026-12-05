@@ -201,7 +201,6 @@ public class MainApp
             showResult(svgContent, engravings, true);
         }
 
-        // hinge box - does not yet work
         else if(whatIsIt.contains("5") || whatIsIt.contains("hinge"))
         {
             System.out.println("Enter all necessary measurements:\nFormat: \"length width height toothWidth (optional) engraving\"\n Note: typing the word \"engraving\" will take you to a different screen.\n");
@@ -221,7 +220,7 @@ public class MainApp
             
             // actually make an SVG 
 
-            String svgContent = generateSimpleBoxSVG(width, length, height, teeth, engravings);
+            String svgContent = generateHingeBoxSVG(width, length, height, teeth, engravings);
             
             System.out.println("Enter a file name, or type nothing to automatically generate one:\n");
             String fileName = scanner.nextLine().trim();
