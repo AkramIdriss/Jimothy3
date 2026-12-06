@@ -22,8 +22,8 @@ import org.junit.Test;
 public class CrateBoxTest {
 
     /**
-     * A crate has no lid, so the walls' top edge is one straight line:
-     * the path goes straight from the top-left corner to the top-right corner.
+     * A short crate (under 100 mm) has no lid and no raised top, so the walls' top edge
+     * is one straight line from the top-left corner to the top-right corner.
      */
     @Test
     public void wallTopEdgeIsFlat() {
@@ -54,14 +54,81 @@ public class CrateBoxTest {
     }
 
     /**
-     * The bottom edge of each wall has one slot per tooth of the bottom panel:
-     * for a 100 mm wall with 5 mm teeth that is (100 - 20) / 10 = 8 slots
-     * dropping 3 mm below the 60 mm edge.
+     * The floor is hidden inside the walls, so a short wall's bottom edge is straight
+     * (no tabs) and the floor's tabs push through a row of slots just above it instead.
      */
     @Test
-    public void wallBottomEdgeMatchesBottomPanel() {
+    public void shortWallBottomEdgeIsStraight() {
         String front = CrateBox.makeWallPanelPath(0, 0, 100, 60, 5, false);
-        assertEquals(8, front.split("V 63\\.000 ", -1).length - 1);
+        assertFalse(front.contains("V 63.000 "));
+        assertFalse(front.contains("C "));
+        assertTrue(front.contains("V 60.000 H 0.000 "));
+    }
+
+    /**
+     * Every floor edge has exactly as many tabs as its wall has slots, the same length,
+     * so the floor drops in. 200 wide x 300 deep: front/back hold the 194 mm floor edge,
+     * the sides hold the full 300 mm edge.
+     */
+    @Test
+    public void floorTabsMatchWallSlots() {
+        CrateBox.WallShape shape = CrateBox.WallShape.forCrate(200, 200, 10);
+        String frontSlots = CrateBox.makeFloorSlotsPath(0, 0, 200, 200, 10, false, shape);
+        String sideSlots  = CrateBox.makeFloorSlotsPath(0, 0, 300, 200, 10, true, shape);
+        String floor = CrateBox.makeFloorPanelPath(0, 0, 200, 300, 10);
+
+        int frontTabs = CrateBox.tabStarts(194, 10).length;
+        int sideTabs = CrateBox.tabStarts(300, 10).length;
+        assertEquals(frontTabs, frontSlots.split("M ", -1).length - 1);
+        assertEquals(sideTabs, sideSlots.split("M ", -1).length - 1);
+        // front edge tabs reach up to y = -3, right edge tabs out to x = 194 + 3
+        assertEquals(frontTabs, floor.split("V -3\\.000 ", -1).length - 1);
+        assertEquals(sideTabs, floor.split("H 197\\.000 ", -1).length - 1);
+        // front wall slots start THICKNESS in, where the floor edge starts once the sides are on
+        assertTrue(frontSlots.startsWith(String.format("M %.3f ", 3 + CrateBox.tabStarts(194, 10)[0])));
+    }
+
+    /** The floor fits between the side walls: 2 x THICKNESS narrower than the crate. */
+    @Test
+    public void floorFitsBetweenSideWalls() {
+        String floor = CrateBox.makeFloorPanelPath(0, 0, 200, 300, 10);
+        assertTrue(floor.contains("H 194.000 "));
+        assertFalse(floor.contains("H 200.000 "));
+    }
+
+    /**
+     * A crate 100 mm or taller gets the Boxes.py look: a raised middle on the top edge
+     * (10 mm above the corners) and feet (an 8 mm notch along the bottom), both with S-curves.
+     * 300 x 200 wall, 10 mm teeth: shoulders 27 mm, curves 12 mm.
+     */
+    @Test
+    public void tallWallHasRaisedTopAndFeet() {
+        String wall = CrateBox.makeWallPanelPath(0, 0, 300, 200, 10, false);
+        assertTrue(wall, wall.startsWith("M 0.000 10.000 H 27.000 C "));
+        assertTrue("raised middle reaches the top", wall.contains(" 39.000 0.000 H 261.000 "));
+        assertTrue("feet notch", wall.contains(" 261.000 192.000 H 39.000 "));
+        assertEquals(4, wall.split("C ", -1).length - 1);
+    }
+
+    /** On a tall wall the handle sits inside the raised middle, clear of the S-curves. */
+    @Test
+    public void handleSitsInRaisedMiddle() {
+        Bounds hole = CrateBox.handleHole(0, 0, 160, 200, 10);
+        assertTrue(hole.x() >= 27 + 12);
+        assertTrue(hole.x() + hole.width() <= 160 - 27 - 12);
+    }
+
+    /** The floor slots sit above the feet notch with wood to spare. */
+    @Test
+    public void floorSlotsSitAboveFeet() {
+        CrateBox.WallShape shape = CrateBox.WallShape.forCrate(200, 200, 10);
+        double slotBottom = shape.slotTop(0, 200) + CrateBox.THICKNESS;
+        assertEquals(200 - CrateBox.FEET - CrateBox.FLOOR_ABOVE_FEET, slotBottom, 1e-9);
+    }
+
+    @Test
+    public void tooShortCrateIsRejected() {
+        assertEquals("", CrateBox.generateBoxSVG(100, 10, 80, 5, ""));
     }
 
     /**
@@ -227,13 +294,14 @@ public class CrateBoxTest {
     }
 
     /**
-     * On a wall too small for a handle, the whole wall is free for engraving.
-     * 40 x 60 x 40 crate: front wall at (50, 50), 40 x 60, no hole.
+     * On a wall too small for a handle, the whole wall above the floor slots is free for engraving.
+     * 40 x 60 x 40 crate: front wall at (50, 50), 40 x 60, no hole; slots start at
+     * 110 - 3 - 3 = 104, so the area is y = 50 .. 101, centred on 75.5.
      */
     @Test
     public void wallWithoutHandleUsesWholeWallForEngraving() {
         String svg = CrateBox.generateBoxSVG(40, 60, 40, 5, EngravingPlan.fromText("AB", CrateBox.FRONT));
         Rectangle2D box = SvgAssert.engravePathBounds(svg);
-        assertEquals(80.0, box.getCenterY(), 1.0);
+        assertEquals(75.5, box.getCenterY(), 1.0);
     }
 }

@@ -183,11 +183,16 @@ public class MainApp
             {
                 engravings = EngravingMenu.ask(prompter, CrateBox.ENGRAVABLE_PANELS);
             }
+
+            // optional lattice of holes in the walls (engraved walls stay solid)
+            System.out.println("Cut a lattice pattern into the walls? (yes/no)\n");
+            LatticePattern pattern = scanner.nextLine().trim().toLowerCase().startsWith("y") ? LatticePattern.standard() : null;
+            System.out.println("\n");
             
             
             // actually make an SVG 
 
-            String svgContent = generateCrateSVG(width, length, height, teeth, engravings);
+            String svgContent = generateCrateSVG(width, length, height, teeth, engravings, pattern);
             
             System.out.println("Enter a file name, or type nothing to automatically generate one:\n");
             String fileName = scanner.nextLine().trim();
@@ -302,9 +307,9 @@ public class MainApp
         return SlidingBox.generateBoxSVG(width, height, depth, toothWidth, engravings);
     }
 
-    private static String generateCrateSVG(double width, double depth, double height, double toothWidth, EngravingPlan engravings) 
+    private static String generateCrateSVG(double width, double depth, double height, double toothWidth, EngravingPlan engravings, LatticePattern pattern) 
     {
-        return CrateBox.generateBoxSVG(width, height, depth, toothWidth, engravings);
+        return CrateBox.generateBoxSVG(width, height, depth, toothWidth, engravings, pattern);
     }
 
     private static String generateFlexBoxSVG(double width, double depth, double height, double toothWidth, EngravingPlan engravings) 
@@ -327,18 +332,24 @@ public class MainApp
             One-line usage:
               simple  LENGTH WIDTH HEIGHT TOOTH [options]
               sliding LENGTH WIDTH HEIGHT TOOTH [options]
-              crate   LENGTH WIDTH HEIGHT TOOTH [options]
+              crate   LENGTH WIDTH HEIGHT TOOTH [options] [--lattice [--strut MM] [--cell MM] [--seed N]]
               flex    LENGTH WIDTH HEIGHT TOOTH [options]
               note    STYLE [options]          (STYLE: 1 = sticky note, 2 = index card)
             Example:
               simple 100 80 60 5 --text "Sarah's|Recipes" --font serif
+              crate 300 200 200 10 --lattice --strut 6 --cell 35 --seed 7
+            Crate lattice: --lattice cuts a random pattern of holes into every wall that
+              isn't engraved; --strut is the wood left between holes (default %.0f mm),
+              --cell is roughly how big each hole is (default %.0f mm), and --seed picks
+              a different pattern (same seed = same crate).
             The file is saved in your Downloads folder.
             Panels for --on: simple: %s
                              sliding: %s
                              crate: %s
                              flex: %s
                              note: %s
-            """.formatted(String.join(", ", dashed(SimpleBox.ENGRAVABLE_PANELS)),
+            """.formatted(LatticePattern.DEFAULT_STRUT, LatticePattern.DEFAULT_CELL,
+                          String.join(", ", dashed(SimpleBox.ENGRAVABLE_PANELS)),
                           String.join(", ", dashed(SlidingBox.ENGRAVABLE_PANELS)),
                           String.join(", ", dashed(CrateBox.ENGRAVABLE_PANELS)),
                           String.join(", ", dashed(FlexBox.ENGRAVABLE_PANELS)),
@@ -400,11 +411,14 @@ public class MainApp
             }
             else if(box.contains("crate") || box.equals("4"))
             {
-                line = CommandLine.parse(rest, CrateBox.ENGRAVABLE_PANELS);
+                List<String> crateArgs = new java.util.ArrayList<>(List.of(rest));
+                LatticePattern pattern = LatticePattern.takeFromArgs(crateArgs); // the lattice options aren't engraving options
+                line = CommandLine.parse(crateArgs.toArray(new String[0]), CrateBox.ENGRAVABLE_PANELS);
                 if(line.help()) { System.out.println(ONE_LINE_USAGE + "\n" + CommandLine.optionsHelp(CrateBox.ENGRAVABLE_PANELS)); return; }
                 double[] n = line.positiveNumbers("length", "width", "height", "tooth width");
-                svgContent = generateCrateSVG(n[1], n[0], n[2], n[3], line.plan());
-                fileName = String.format("crate_%.0fx%.0fx%.0f_t%.0f", n[0], n[1], n[2], n[3]);
+                svgContent = generateCrateSVG(n[1], n[0], n[2], n[3], line.plan(), pattern);
+                fileName = String.format("crate_%.0fx%.0fx%.0f_t%.0f", n[0], n[1], n[2], n[3]) + (pattern == null ? "" : "_lattice");
+                if(pattern != null) System.out.println("Walls: " + pattern.describe());
             }
             else if(box.contains("hing") || box.equals("5"))
             {

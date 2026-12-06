@@ -15,7 +15,7 @@ builds every panel with interlocking finger joints, ready to send to a laser cut
 assuming 3 mm material. |
 | **Note Holder** | A holder for sticky notes (86 mm wide) or index cards (138 mm wide). It can have engravings on the
 bottom, back and side panels. |
-| **Crate** | An open-top crate with a rounded handle hole in all four walls (up to 100 × 25 mm, smaller on small crates). It can have engravings on the front, back, sides and bottom; on the walls they go below the handle. |
+| **Crate** | An open-top crate like the Boxes.py crate, with a rounded handle hole in all four walls (up to 100 × 25 mm, smaller on small crates). The floor is hidden inside: its tabs push through a row of slots near the bottom of each wall. Crates 100 mm or taller also get a raised, curved top around the handles and feet (a curved notch along the bottom of each wall). It can have engravings on the front, back, sides and bottom; on the walls they go below the handle. With `--lattice` (or answering yes when asked), every wall that isn't engraved gets a random pattern of rounded holes cut into it. |
 
 ## Requirements
 
@@ -45,6 +45,7 @@ mvn compile exec:java -Dexec.args="simple 100 80 60 5 --text 'Sarah''s|Recipes' 
 mvn compile exec:java -Dexec.args="sliding 100 80 60 5 --text Pencils --on outer-top --logo logo.svg --on inner-front"
 mvn compile exec:java -Dexec.args="note 1 --picture cat.png --on back"
 mvn compile exec:java -Dexec.args="crate 200 150 100 6 --text Toys --on front"
+mvn compile exec:java -Dexec.args="crate 300 200 200 10 --lattice --seed 7"
 ```
 Or, after `mvn compile`, without Maven:
 ```bash
@@ -60,6 +61,8 @@ java -cp target/classes jimothypackage.MainApp simple 100 80 60 5 --text "Sarah'
 | `--picture FILE.png` | Engrave a picture in black and white |
 | `--on PANEL` | Panel for the engraving before it (`--help` lists each box's panels) |
 | `--no-preview` | Skip the terminal preview |
+| `--lattice` | Crate only: cut a random lattice of holes into every wall that isn't engraved |
+| `--strut MM` / `--cell MM` / `--seed N` | Crate only: wood between holes (default 6), rough hole size (default 35), which pattern (same seed = same crate) |
 
 Run with no arguments to be asked questions instead.
 
@@ -93,6 +96,7 @@ src/
 |   |   |   +-- SlidingBox.java      # Sliding box + drawer SVG generator
 |   |   |   +-- NoteHolderBox.java   # Sticky note / index card holder SVG generator
 |   |   |   +-- CrateBox.java        # Open-top crate with handle holes SVG generator
+|   |   |   +-- LatticePattern.java  # Random lattice of rounded holes for crate walls
 |   |   +-- engraving/               # Text / logo / picture engravings shared by all boxes
 |   +-- resources/UI/images/     # Logos and box preview images
 +-- test/java/                   # JUnit tests for each box type

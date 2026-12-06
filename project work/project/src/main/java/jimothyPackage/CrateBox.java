@@ -1,7 +1,12 @@
 /*
 
 CrateBox.java
-makes an open-top crate with a handle hole in every wall
+makes an open-top crate like the Boxes.py crate:
+  - a raised, rounded top on every wall with a handle hole in it
+  - feet: a curved notch cut out of the bottom of every wall
+  - a hidden floor that sits inside the walls; its tabs poke out through a
+    row of slots in each wall (the dashed line along the bottom)
+  - (optionally) a lattice of holes cut into the walls
 
 Sarah Rawls - smr23a
 Akram Idriss - ami22a
@@ -32,10 +37,71 @@ public class CrateBox
     public static final double HANDLE_HEIGHT = 25.0;   // tallest the handle hole gets
     public static final double HANDLE_GAP = 3.0;       // space kept between the handle hole and any engraving
 
-    // wall panel: flat top (no lid), teeth on the sides, slots on the bottom
+    // wall shape (mm)
+    public static final double RISE = 10.0;            // how much higher the middle of the top edge is than the corners
+    public static final double FEET = 8.0;             // how deep the notch between the feet is
+    public static final double CURVE = 12.0;           // how wide each S-curve (top and feet) is
+    public static final double FLOOR_ABOVE_FEET = 6.0; // wood between the feet notch and the floor slots
+    public static final double SLOT_EDGE = THICKNESS;  // wood under the floor slots on a crate without feet
+    public static final double SHAPED_HEIGHT = 100.0;  // crates this tall or taller get feet and a raised top
+
+    // the shape shared by all four walls of one crate (so the floor slots line up all the way round)
+    // rise and feet are 0 when the crate is too small to have them
+    public record WallShape(double rise, double feet, double shoulder, double curve, double lift)
+    {
+        // the shape for a crate whose shortest wall is shortestWall wide
+        public static WallShape forCrate(double shortestWall, double height, double toothWidth)
+        {
+            if (toothWidth <= 0.0) toothWidth = 2.0;
+            double shoulder = Math.max(15.0, 2 * toothWidth + THICKNESS + 4.0); // corner "ears" and feet
+            boolean room = shortestWall >= 2 * (shoulder + CURVE) + 40.0 && height >= SHAPED_HEIGHT;
+            return room
+                ? new WallShape(RISE, FEET, shoulder, CURVE, FEET + FLOOR_ABOVE_FEET)
+                : new WallShape(0.0, 0.0, shoulder, CURVE, SLOT_EDGE);
+        }
+
+        public boolean shaped() { return rise > 0.0; }
+
+        // top of the floor slots in a wall whose top is at y
+        public double slotTop(double y, double height) { return y + height - lift - THICKNESS; }
+    }
+
+    // the smallest crate height the floor slots fit in
+    public static double minHeight() { return SLOT_EDGE + THICKNESS + 12.0; }
+
+    // ---- slots and tabs that hold the floor ----
+
+    // where the floor tabs (and the matching wall slots) start along an edge of the given length,
+    // measured from the start of the edge; every tab is tabLength(...) long
+    static double[] tabStarts(double edgeLength, double toothWidth)
+    {
+        double tab = tabLength(edgeLength, toothWidth);
+        int count = Math.max(1, (int) Math.floor((edgeLength - tab) / (2 * tab)));
+        double first = (edgeLength - (2 * count - 1) * tab) / 2.0;
+        double[] starts = new double[count];
+        for (int i = 0; i < count; i++) starts[i] = first + 2 * i * tab;
+        return starts;
+    }
+
+    static double tabLength(double edgeLength, double toothWidth)
+    {
+        if (toothWidth <= 0.0) toothWidth = 2.0;
+        return Math.min(toothWidth, edgeLength / 3.0);
+    }
+
+    // ---- walls ----
+
+    // wall outline on its own (shape picked for this wall alone)
+    public static String makeWallPanelPath(double x, double y, double width, double height, double toothWidth, boolean teethOut)
+    {
+        return makeWallPanelPath(x, y, width, height, toothWidth, teethOut, WallShape.forCrate(width, height, toothWidth));
+    }
+
+    // wall outline: raised rounded top, finger joints on the sides, feet on the bottom
     // teethOut = false -> front/back (side teeth cut INTO the panel)
     // teethOut = true  -> left/right (side teeth stick OUT past the panel)
-    public static String makeWallPanelPath(double x, double y, double width, double height, double toothWidth, boolean teethOut)
+    public static String makeWallPanelPath(double x, double y, double width, double height, double toothWidth,
+                                           boolean teethOut, WallShape shape)
     {
         double toothDepth = THICKNESS;
 
@@ -45,19 +111,31 @@ public class CrateBox
 
         double corner = toothWidth * 2;
         double sideToothX = teethOut ? toothDepth : -toothDepth; // which way the side teeth go from the right edge
+        double rise = shape.rise();
+        double sh = shape.shoulder();
+        double c = shape.curve();
+        double top = y + rise;           // the corners' top edge (the middle is RISE higher)
+        double bottom = y + height;
 
         StringBuilder path = new StringBuilder();
-        path.append(String.format("M %.3f %.3f ", x, y));
+        path.append(String.format("M %.3f %.3f ", x, top));
 
-        // TOP EDGE - flat, the crate is open
+        // TOP EDGE - corner ears, then up an S-curve to the raised middle, and back down
+        if (shape.shaped())
+        {
+            path.append(String.format("H %.3f ", x + sh));
+            path.append(sCurve(x + sh, top, x + sh + c, y));
+            path.append(String.format("H %.3f ", x + width - sh - c));
+            path.append(sCurve(x + width - sh - c, y, x + width - sh, top));
+        }
         path.append(String.format("H %.3f ", x + width));
 
-        // RIGHT EDGE
+        // RIGHT EDGE - finger joints
         double rightEdgeX = x + width;
-        double currentY = y + corner;
+        double currentY = top + corner;
         path.append(String.format("V %.3f ", currentY));
 
-        double remainingHeight = height - corner - corner;
+        double remainingHeight = (bottom - top) - corner - corner;
         int numTeethVertical = (int) Math.round(remainingHeight / (2.0 * toothWidth));
         if (numTeethVertical < 1) numTeethVertical = 1;
         int totalSegmentsVertical = 2 * numTeethVertical - 1;
@@ -76,36 +154,21 @@ public class CrateBox
             isTooth = !isTooth;
         }
 
-        // BOTTOM EDGE - FEMALE (fits the slots in the bottom panel)
-        double bottomEdgeY = y + height;
-        double currentX = x + width - corner;
-        path.append(String.format("V %.3f ", bottomEdgeY));
-        path.append(String.format("H %.3f ", currentX));
-
-        double remainingWidth = width - corner - corner;
-        if (remainingWidth < toothWidth) remainingWidth = toothWidth;
-        int numTeethHorizontal = (int) Math.round(remainingWidth / (2.0 * toothWidth));
-        if (numTeethHorizontal < 1) numTeethHorizontal = 1;
-        int totalSegmentsHorizontal = 2 * numTeethHorizontal - 1;
-        double segmentWidth = remainingWidth / totalSegmentsHorizontal;
-
-        boolean isHole = true;
-        for (int i = 0; i < totalSegmentsHorizontal; i++) {
-            if (isHole) {
-                path.append(String.format("V %.3f ", bottomEdgeY + toothDepth));
-                path.append(String.format("H %.3f ", currentX - segmentWidth));
-                path.append(String.format("V %.3f ", bottomEdgeY));
-            } else {
-                path.append(String.format("H %.3f ", currentX - segmentWidth));
-            }
-            currentX -= segmentWidth;
-            isHole = !isHole;
+        // BOTTOM EDGE - right foot, notch, left foot (just straight if the crate is too small for feet)
+        path.append(String.format("V %.3f ", bottom));
+        if (shape.feet() > 0.0)
+        {
+            double notchTop = bottom - shape.feet();
+            path.append(String.format("H %.3f ", x + width - sh));
+            path.append(sCurve(x + width - sh, bottom, x + width - sh - c, notchTop));
+            path.append(String.format("H %.3f ", x + sh + c));
+            path.append(sCurve(x + sh + c, notchTop, x + sh, bottom));
         }
+        path.append(String.format("H %.3f ", x));
 
         // LEFT EDGE (mirror of the right edge)
         double leftEdgeX = x;
-        currentY = y + height - corner;
-        path.append(String.format("H %.3f ", leftEdgeX));
+        currentY = bottom - corner;
         path.append(String.format("V %.3f ", currentY));
 
         isTooth = true;
@@ -125,11 +188,47 @@ public class CrateBox
         return path.toString();
     }
 
-    // where the handle hole goes on a side wall of the given size, or null if the wall is too small for one
-    // it is centred left to right, HANDLE_OFFSET below the top, and shrinks to fit small walls
+    // a smooth S from (x0, y0) to (x1, y1), flat at both ends
+    private static String sCurve(double x0, double y0, double x1, double y1)
+    {
+        double mid = (x0 + x1) / 2.0;
+        return String.format("C %.3f %.3f %.3f %.3f %.3f %.3f ", mid, y0, mid, y1, x1, y1);
+    }
+
+    // the row of slots the floor tabs push through, as closed paths
+    // front/back walls (teethOut = false) only hold the floor between the side walls' THICKNESS
+    public static String makeFloorSlotsPath(double x, double y, double width, double height, double toothWidth,
+                                            boolean teethOut, WallShape shape)
+    {
+        double start = teethOut ? x : x + THICKNESS;
+        double length = teethOut ? width : width - 2 * THICKNESS;
+        double tab = tabLength(length, toothWidth);
+        double slotTop = shape.slotTop(y, height);
+
+        StringBuilder path = new StringBuilder();
+        for (double s : tabStarts(length, toothWidth))
+        {
+            if (path.length() > 0) path.append(' ');
+            path.append(String.format("M %.3f %.3f H %.3f V %.3f H %.3f Z",
+                    start + s, slotTop, start + s + tab, slotTop + THICKNESS, start + s));
+        }
+        return path.toString();
+    }
+
+    // where the handle hole goes on a wall of the given size, or null if the wall is too small for one
     public static Bounds handleHole(double x, double y, double wallWidth, double wallHeight, double toothWidth)
     {
-        double sideMargin = toothWidth * 2 + THICKNESS; // stay clear of the corner teeth
+        return handleHole(x, y, wallWidth, wallHeight, toothWidth, WallShape.forCrate(wallWidth, wallHeight, toothWidth));
+    }
+
+    // centred left to right, HANDLE_OFFSET below the raised top, kept inside the raised middle,
+    // and shrinks to fit small walls
+    public static Bounds handleHole(double x, double y, double wallWidth, double wallHeight, double toothWidth, WallShape shape)
+    {
+        if (toothWidth <= 0.0) toothWidth = 2.0;
+        double sideMargin = shape.shaped()
+                ? shape.shoulder() + shape.curve() + 6.0  // stay inside the raised middle
+                : toothWidth * 2 + THICKNESS;             // stay clear of the corner teeth
         double holeWidth = Math.min(HANDLE_WIDTH, wallWidth - 2 * sideMargin);
         double holeHeight = Math.min(HANDLE_HEIGHT, wallHeight * 0.25);
 
@@ -162,32 +261,119 @@ public class CrateBox
         return path.toString();
     }
 
-    // front/back wall: side teeth cut in, plus the handle hole (if it fits)
+    // front/back wall: outline (teeth cut in), handle hole and floor slots
     public static String makeFrontPanelPath(double x, double y, double width, double height, double toothWidth)
     {
-        return withHandle(makeWallPanelPath(x, y, width, height, toothWidth, false), x, y, width, height, toothWidth);
+        return makeFullWall(x, y, width, height, toothWidth, false, WallShape.forCrate(width, height, toothWidth));
     }
 
-    // side wall: side teeth sticking out, plus the handle hole (if it fits)
+    // side wall: outline (teeth sticking out), handle hole and floor slots
     public static String makeSidePanelPath(double x, double y, double width, double height, double toothWidth)
     {
-        return withHandle(makeWallPanelPath(x, y, width, height, toothWidth, true), x, y, width, height, toothWidth);
+        return makeFullWall(x, y, width, height, toothWidth, true, WallShape.forCrate(width, height, toothWidth));
     }
 
-    private static String withHandle(String wall, double x, double y, double width, double height, double toothWidth)
+    static String makeFullWall(double x, double y, double width, double height, double toothWidth, boolean teethOut, WallShape shape)
     {
-        Bounds hole = handleHole(x, y, width, height, toothWidth <= 0.0 ? 2.0 : toothWidth);
-        return hole == null ? wall : wall + " " + makeHandleHolePath(hole);
+        if (toothWidth <= 0.0) toothWidth = 2.0;
+        StringBuilder wall = new StringBuilder(makeWallPanelPath(x, y, width, height, toothWidth, teethOut, shape));
+        Bounds hole = handleHole(x, y, width, height, toothWidth, shape);
+        if (hole != null) wall.append(' ').append(makeHandleHolePath(hole));
+        wall.append(' ').append(makeFloorSlotsPath(x, y, width, height, toothWidth, teethOut, shape));
+        return wall.toString();
     }
 
-    // the part of a wall that can be engraved: everything below the handle hole
+    // ---- floor ----
+
+    // the hidden floor: (width - 2 x THICKNESS) by depth, with tabs on every edge that push
+    // THICKNESS out through the wall slots; (x, y) is the top-left of the floor itself, not its tabs
+    public static String makeFloorPanelPath(double x, double y, double width, double depth, double toothWidth)
+    {
+        double fw = width - 2 * THICKNESS;   // fits between the side walls
+        double t = THICKNESS;
+        double[] alongX = tabStarts(fw, toothWidth);
+        double[] alongY = tabStarts(depth, toothWidth);
+        double tabX = tabLength(fw, toothWidth);
+        double tabY = tabLength(depth, toothWidth);
+
+        StringBuilder path = new StringBuilder();
+        path.append(String.format("M %.3f %.3f ", x, y));
+
+        // front edge, left to right
+        for (double s : alongX) {
+            path.append(String.format("H %.3f V %.3f H %.3f V %.3f ", x + s, y - t, x + s + tabX, y));
+        }
+        path.append(String.format("H %.3f ", x + fw));
+
+        // right edge, top to bottom
+        for (double s : alongY) {
+            path.append(String.format("V %.3f H %.3f V %.3f H %.3f ", y + s, x + fw + t, y + s + tabY, x + fw));
+        }
+        path.append(String.format("V %.3f ", y + depth));
+
+        // back edge, right to left
+        for (int i = alongX.length - 1; i >= 0; i--) {
+            double s = alongX[i];
+            path.append(String.format("H %.3f V %.3f H %.3f V %.3f ", x + s + tabX, y + depth + t, x + s, y + depth));
+        }
+        path.append(String.format("H %.3f ", x));
+
+        // left edge, bottom to top
+        for (int i = alongY.length - 1; i >= 0; i--) {
+            double s = alongY[i];
+            path.append(String.format("V %.3f H %.3f V %.3f H %.3f ", y + s + tabY, x - t, y + s, x));
+        }
+        path.append("Z");
+        return path.toString();
+    }
+
+    // ---- where engravings and the lattice go ----
+
+    // the part of a wall that can be engraved: below the handle hole, above the floor slots
     static Bounds wallEngravingArea(double x, double y, double width, double height, double toothWidth)
     {
-        Bounds hole = handleHole(x, y, width, height, toothWidth);
-        if (hole == null) return new Bounds(x, y, width, height);
-        double top = hole.y() + hole.height() + HANDLE_GAP;
-        return new Bounds(x, top, width, y + height - top);
+        return wallEngravingArea(x, y, width, height, toothWidth, WallShape.forCrate(width, height, toothWidth));
     }
+
+    static Bounds wallEngravingArea(double x, double y, double width, double height, double toothWidth, WallShape shape)
+    {
+        Bounds hole = handleHole(x, y, width, height, toothWidth, shape);
+        double top = hole == null ? y + shape.rise() : hole.y() + hole.height() + HANDLE_GAP;
+        double bottom = shape.slotTop(y, height) - HANDLE_GAP;
+        return new Bounds(x, top, width, Math.max(0, bottom - top));
+    }
+
+    // the part of a wall the lattice can cut into: below the handle, above the floor slots,
+    // clear of the corner joints, with a full strut of wood kept around it
+    static Bounds wallPatternArea(double x, double y, double width, double height, double toothWidth, double strut)
+    {
+        return wallPatternArea(x, y, width, height, toothWidth, strut, WallShape.forCrate(width, height, toothWidth));
+    }
+
+    static Bounds wallPatternArea(double x, double y, double width, double height, double toothWidth, double strut, WallShape shape)
+    {
+        Bounds hole = handleHole(x, y, width, height, toothWidth, shape);
+        double top = (hole == null ? y + shape.rise() : hole.y() + hole.height()) + strut;
+        double bottom = shape.slotTop(y, height) - strut;
+        double side = THICKNESS + strut; // the corner teeth reach THICKNESS into the wall
+        return new Bounds(x + side, top, Math.max(0, width - 2 * side), Math.max(0, bottom - top));
+    }
+
+    // the wall's lattice cut path, or "" if there is no pattern, the wall is engraved, or nothing fits
+    private static String wallLattice(LatticePattern pattern, EngravingPlan engravings, String panel, int salt,
+                                      double x, double y, double width, double height, double toothWidth, WallShape shape)
+    {
+        if (pattern == null) return "";
+        if (!engravings.get(panel).isEmpty())
+        {
+            System.out.println("Note: no lattice on the " + panel + " wall, it is engraved.");
+            return "";
+        }
+        String holes = pattern.holesPath(wallPatternArea(x, y, width, height, toothWidth, pattern.strut(), shape), salt);
+        return holes.isEmpty() ? "" : "<path d='" + holes + "' class='cut' />\n";
+    }
+
+    // ---- the whole sheet ----
 
     // generates the SVG of the crate, engraving the text (if any) on the front and back walls
     public static String generateBoxSVG(double width, double height, double depth, double toothWidth, String engraving)
@@ -198,6 +384,14 @@ public class CrateBox
     // generates the SVG of the crate, engraving whatever the plan puts on each panel
     public static String generateBoxSVG(double width, double height, double depth, double toothWidth, EngravingPlan engravings)
     {
+        return generateBoxSVG(width, height, depth, toothWidth, engravings, null);
+    }
+
+    // generates the SVG of the crate; with a pattern, every wall that isn't engraved gets a lattice of holes
+    // (the floor stays solid so things don't fall through)
+    public static String generateBoxSVG(double width, double height, double depth, double toothWidth, EngravingPlan engravings,
+                                        LatticePattern pattern)
+    {
         if (engravings == null) engravings = EngravingPlan.none();
 
         if (width <= 0 || height <= 0 || depth <= 0 || toothWidth <= 0)
@@ -205,12 +399,18 @@ public class CrateBox
             System.out.println("Error: All values must be positive!");
             return "";
         }
+        if (height < minHeight() || width <= 2 * THICKNESS + toothWidth)
+        {
+            System.out.printf("Error: The crate is too small (height must be at least %.0f mm and width over %.0f mm).%n",
+                    minHeight(), 2 * THICKNESS + toothWidth);
+            return "";
+        }
 
+        WallShape shape = WallShape.forCrate(Math.min(width, depth), height, toothWidth);
         StringBuilder svg = new StringBuilder();
 
         double padding = 50;
         double spacing = 50;
-        double brim = 6.0; // the bottom panel sticks out this far on every side
 
         // row 1: front, right side, left side
         double frontX = padding;
@@ -220,14 +420,14 @@ public class CrateBox
         double side2X = sideX + depth + spacing;
         double side2Y = padding;
 
-        // row 2: back, bottom
+        // row 2: back, floor (its tabs stick out THICKNESS on every side)
         double backX = padding;
         double backY = frontY + height + spacing;
-        double bottomX = backX + width + spacing + brim;
-        double bottomY = backY + brim;
+        double floorX = backX + width + spacing + THICKNESS;
+        double floorY = backY + THICKNESS;
 
-        double totalWidth = Math.max(side2X + depth, bottomX + width + brim) + padding;
-        double totalHeight = Math.max(backY + height, bottomY + depth + brim) + padding;
+        double totalWidth = Math.max(side2X + depth, floorX + width) + padding;
+        double totalHeight = Math.max(backY + height, floorY + depth + THICKNESS) + padding;
 
         // SVG header
         svg.append("<?xml version='1.0' encoding='UTF-8'?>\n");
@@ -241,34 +441,39 @@ public class CrateBox
         svg.append("</style>\n");
 
         // Front
-        svg.append("<path d='").append(makeFrontPanelPath(frontX, frontY, width, height, toothWidth)).append("' class='cut' />\n");
+        svg.append("<path d='").append(makeFullWall(frontX, frontY, width, height, toothWidth, false, shape)).append("' class='cut' />\n");
         svg.append(String.format("<text x='%.1f' y='%.1f' class='label' text-anchor='middle'>Front</text>\n",
                                 frontX + width/2, frontY - 10));
-        svg.append(engravings.render(FRONT, wallEngravingArea(frontX, frontY, width, height, toothWidth)));
+        svg.append(engravings.render(FRONT, wallEngravingArea(frontX, frontY, width, height, toothWidth, shape)));
+        svg.append(wallLattice(pattern, engravings, FRONT, 1, frontX, frontY, width, height, toothWidth, shape));
 
         // Side (right)
-        svg.append("<path d='").append(makeSidePanelPath(sideX, sideY, depth, height, toothWidth)).append("' class='cut' />\n");
+        svg.append("<path d='").append(makeFullWall(sideX, sideY, depth, height, toothWidth, true, shape)).append("' class='cut' />\n");
         svg.append(String.format("<text x='%.1f' y='%.1f' class='label' text-anchor='middle'>Side (Right)</text>\n",
                                 sideX + depth/2, sideY - 10));
-        svg.append(engravings.render(RIGHT_SIDE, wallEngravingArea(sideX, sideY, depth, height, toothWidth)));
+        svg.append(engravings.render(RIGHT_SIDE, wallEngravingArea(sideX, sideY, depth, height, toothWidth, shape)));
+        svg.append(wallLattice(pattern, engravings, RIGHT_SIDE, 2, sideX, sideY, depth, height, toothWidth, shape));
 
         // Side (left)
-        svg.append("<path d='").append(makeSidePanelPath(side2X, side2Y, depth, height, toothWidth)).append("' class='cut' />\n");
+        svg.append("<path d='").append(makeFullWall(side2X, side2Y, depth, height, toothWidth, true, shape)).append("' class='cut' />\n");
         svg.append(String.format("<text x='%.1f' y='%.1f' class='label' text-anchor='middle'>Side (Left)</text>\n",
                                 side2X + depth/2, side2Y - 10));
-        svg.append(engravings.render(LEFT_SIDE, wallEngravingArea(side2X, side2Y, depth, height, toothWidth)));
+        svg.append(engravings.render(LEFT_SIDE, wallEngravingArea(side2X, side2Y, depth, height, toothWidth, shape)));
+        svg.append(wallLattice(pattern, engravings, LEFT_SIDE, 3, side2X, side2Y, depth, height, toothWidth, shape));
 
         // Back
-        svg.append("<path d='").append(makeFrontPanelPath(backX, backY, width, height, toothWidth)).append("' class='cut' />\n");
+        svg.append("<path d='").append(makeFullWall(backX, backY, width, height, toothWidth, false, shape)).append("' class='cut' />\n");
         svg.append(String.format("<text x='%.1f' y='%.1f' class='label' text-anchor='middle'>Back</text>\n",
                                 backX + width/2, backY - 10));
-        svg.append(engravings.render(BACK, wallEngravingArea(backX, backY, width, height, toothWidth)));
+        svg.append(engravings.render(BACK, wallEngravingArea(backX, backY, width, height, toothWidth, shape)));
+        svg.append(wallLattice(pattern, engravings, BACK, 4, backX, backY, width, height, toothWidth, shape));
 
-        // Bottom (same slotted floor as the simple box; engraving goes on the inside face)
-        svg.append("<path d='").append(SimpleBox.makeBottomPanelPath(bottomX, bottomY, width, depth, toothWidth)).append("' class='cut' />\n");
+        // Bottom (the hidden floor; engraving goes on its top face)
+        double floorWidth = width - 2 * THICKNESS;
+        svg.append("<path d='").append(makeFloorPanelPath(floorX, floorY, width, depth, toothWidth)).append("' class='cut' />\n");
         svg.append(String.format("<text x='%.1f' y='%.1f' class='label' text-anchor='middle'>Bottom</text>\n",
-                                bottomX + width/2, bottomY - brim - 10));
-        svg.append(engravings.render(BOTTOM, new Bounds(bottomX, bottomY, width, depth).inset(THICKNESS + 2.0)));
+                                floorX + floorWidth/2, floorY - THICKNESS - 10));
+        svg.append(engravings.render(BOTTOM, new Bounds(floorX, floorY, floorWidth, depth).inset(2.0)));
 
         svg.append("</svg>");
         return svg.toString();
