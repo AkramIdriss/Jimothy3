@@ -11,10 +11,8 @@ builds every panel with interlocking finger joints, ready to send to a laser cut
 | Box | Description |
 |-----|-------------|
 | **Simple Box** | A basic finger-jointed box with a custom width, height, depth, and tooth width. It can have engravings on the top, front, back and sides. |
-| **Sliding Box** | An outer box plus an inner drawer that slides out. The drawer is sized automatically from the outer box,
-assuming 3 mm material. |
-| **Note Holder** | A holder for sticky notes (86 mm wide) or index cards (138 mm wide). It can have engravings on the
-bottom, back and side panels. |
+| **Sliding Box** | An outer box plus an inner drawer that slides out. The drawer is sized automatically from the outer box, assuming 3 mm material. |
+| **Note Holder** | A holder for sticky notes (86 mm wide) or index cards (138 mm wide). It can have engravings on the bottom, back and side panels. |
 | **Crate** | An open-top crate like the Boxes.py crate, with a rounded handle hole in all four walls (up to 100 × 25 mm, smaller on small crates). The floor is hidden inside: its tabs push through a row of slots near the bottom of each wall. Crates 100 mm or taller also get a raised, curved top around the handles and feet (a curved notch along the bottom of each wall). It can have engravings on the front, back, sides and bottom; on the walls they go below the handle. With `--lattice` (or answering yes when asked), every wall that isn't engraved gets a random pattern of rounded holes cut into it. |
 
 ## Requirements
