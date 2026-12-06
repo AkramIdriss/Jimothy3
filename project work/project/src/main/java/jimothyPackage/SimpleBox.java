@@ -298,7 +298,7 @@ public class SimpleBox
     // bottom panel
     public static String makeBottomPanelPath(double x, double y, double width, double depth, double toothWidth) 
     {
-        double thickness = 3.0;
+        double thickness = 6.0;
         double toothDepth = thickness;
         double brim = 6.0;
         final double edgeInset = 2.0;
