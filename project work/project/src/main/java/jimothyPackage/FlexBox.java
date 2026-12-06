@@ -404,7 +404,6 @@ public class FlexBox
     // renders a panel's engravings into the area turned 90 degrees anticlockwise
     static String renderTurned(EngravingPlan engravings, String panel, Bounds area)
     {
-        if (area.isEmpty()) return "";
         double cx = area.centerX();
         double cy = area.centerY();
         Bounds upright = new Bounds(cx - area.height() / 2.0, cy - area.width() / 2.0, area.height(), area.width());

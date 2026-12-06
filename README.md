@@ -49,7 +49,7 @@ Or, after `mvn compile`, without Maven:
 ```bash
 java -cp target/classes jimothypackage.MainApp simple 100 80 60 5 --text "Sarah's|Recipes" --font serif
 ```
-`simple`, `sliding` and `crate` take `LENGTH WIDTH HEIGHT TOOTH`. `note` takes a style: `1` (sticky note) or `2` (index card).
+`simple`, `sliding`, `crate`, `hinge` and `flex` take `LENGTH WIDTH HEIGHT TOOTH`. `note` takes a style: `1` (sticky note) or `2` (index card).
 
 | Option | Meaning |
 |--------|---------|

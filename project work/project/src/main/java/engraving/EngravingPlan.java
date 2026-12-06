@@ -57,7 +57,8 @@ public class EngravingPlan {
     /**
      * SVG markup for every engraving on {@code panel}, drawn inside {@code panelArea}.
      * Keeps {@link EngraveStyle#PANEL_MARGIN_MM} clear around the edge; several engravings share
-     * the space as equal rows. Returns "" if the panel has no engravings.
+     * the space as equal rows. Returns "" if the panel has no engravings. An engraving that does
+     * not fit is left off, with a note printed to say so.
      */
     public String render(String panel, Bounds panelArea) {
         List<Engraving> engravings = get(panel);
@@ -69,7 +70,13 @@ public class EngravingPlan {
 
         StringBuilder svg = new StringBuilder();
         for (int i = 0; i < engravings.size(); i++) {
-            svg.append(engravings.get(i).toSvg(rows[i]));
+            String one = rows[i].isEmpty() ? "" : engravings.get(i).toSvg(rows[i]);
+            if (one.isBlank()) {
+                // say so instead of quietly leaving it off the box
+                System.out.println("Note: " + engravings.get(i).describe() + " was not engraved on the " + panel
+                        + ": there is not enough room there (try a bigger box or another panel).");
+            }
+            svg.append(one);
         }
         return svg.toString();
     }

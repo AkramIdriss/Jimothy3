@@ -220,7 +220,7 @@ public class MainApp
 
             if(engraveQuestion)
             {
-                engravings = EngravingMenu.ask(prompter, SimpleBox.ENGRAVABLE_PANELS);
+                engravings = EngravingMenu.ask(prompter, HingeBox.ENGRAVABLE_PANELS);
             }
             
             // actually make an SVG 
@@ -333,6 +333,7 @@ public class MainApp
               simple  LENGTH WIDTH HEIGHT TOOTH [options]
               sliding LENGTH WIDTH HEIGHT TOOTH [options]
               crate   LENGTH WIDTH HEIGHT TOOTH [options] [--lattice [--strut MM] [--cell MM] [--seed N]]
+              hinge   LENGTH WIDTH HEIGHT TOOTH [options]
               flex    LENGTH WIDTH HEIGHT TOOTH [options]
               note    STYLE [options]          (STYLE: 1 = sticky note, 2 = index card)
             Example:
@@ -346,12 +347,14 @@ public class MainApp
             Panels for --on: simple: %s
                              sliding: %s
                              crate: %s
+                             hinge: %s
                              flex: %s
                              note: %s
             """.formatted(LatticePattern.DEFAULT_STRUT, LatticePattern.DEFAULT_CELL,
                           String.join(", ", dashed(SimpleBox.ENGRAVABLE_PANELS)),
                           String.join(", ", dashed(SlidingBox.ENGRAVABLE_PANELS)),
                           String.join(", ", dashed(CrateBox.ENGRAVABLE_PANELS)),
+                          String.join(", ", dashed(HingeBox.ENGRAVABLE_PANELS)),
                           String.join(", ", dashed(FlexBox.ENGRAVABLE_PANELS)),
                           String.join(", ", dashed(NoteHolderBox.ENGRAVABLE_PANELS)));
 
@@ -422,8 +425,8 @@ public class MainApp
             }
             else if(box.contains("hing") || box.equals("5"))
             {
-                line = CommandLine.parse(rest, CrateBox.ENGRAVABLE_PANELS);
-                if(line.help()) { System.out.println(ONE_LINE_USAGE + "\n" + CommandLine.optionsHelp(CrateBox.ENGRAVABLE_PANELS)); return; }
+                line = CommandLine.parse(rest, HingeBox.ENGRAVABLE_PANELS);
+                if(line.help()) { System.out.println(ONE_LINE_USAGE + "\n" + CommandLine.optionsHelp(HingeBox.ENGRAVABLE_PANELS)); return; }
                 double[] n = line.positiveNumbers("length", "width", "height", "tooth width");
                 svgContent = generateHingeBoxSVG(n[1], n[0], n[2], n[3], line.plan());
                 fileName = String.format("hinge_%.0fx%.0fx%.0f_t%.0f", n[0], n[1], n[2], n[3]);
@@ -438,7 +441,7 @@ public class MainApp
             }
             else
             {
-                throw new IllegalArgumentException("unknown box type: " + args[0] + " (use simple, sliding, crate, flex or note)");
+                throw new IllegalArgumentException("unknown box type: " + args[0] + " (use simple, sliding, crate, hinge, flex or note)");
             }
 
             saveSVG(fileName, svgContent);
