@@ -53,8 +53,12 @@ public final class SvgAsciiPreview {
     /** Outline detail smaller than this many characters is always smoothed away. */
     private static final double SMOOTHING = 1.0;
 
-    /** Finger joints are about this deep or less (mm); they are smoothed away however wide the terminal is. */
-    private static final double FINGER_JOINT_MM = 5.0;
+    /**
+     * Finger joints are about this deep or less (mm); they are smoothed away however wide the terminal is.
+     * Teeth are as deep as the material is thick (jimothypackage.Material.THICKNESS, 6 mm), so this sits
+     * just above that, and below the crate's 8 mm feet so those still show.
+     */
+    private static final double FINGER_JOINT_MM = 7.0;
 
     private static final int HORIZONTAL = 1, VERTICAL = 2, SLASH = 4, BACKSLASH = 8, HOLE = 16;
 

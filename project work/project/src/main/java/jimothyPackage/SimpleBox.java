@@ -28,7 +28,7 @@ public class SimpleBox
     //front panel
     public static String makeFrontPanelPath(double x, double y, double width, double height, double toothWidth) 
     {
-        double thickness = 3.0;
+        double thickness = Material.THICKNESS;
         double toothDepth = thickness;
         
         if (toothWidth <= 0.0) toothWidth = 2.0;
@@ -163,7 +163,7 @@ public class SimpleBox
     // side panel
     public static String makeSidePanelPath(double x, double y, double width, double height, double toothWidth) 
     {
-        double thickness = 3.0;
+        double thickness = Material.THICKNESS;
         double toothDepth = thickness;
         
         if (toothWidth <= 0.0) toothWidth = 2.0;
@@ -298,7 +298,7 @@ public class SimpleBox
     // bottom panel
     public static String makeBottomPanelPath(double x, double y, double width, double depth, double toothWidth) 
     {
-        double thickness = 6.0;
+        double thickness = Material.THICKNESS;
         double toothDepth = thickness;
         double brim = 6.0;
         final double edgeInset = 2.0;
@@ -425,7 +425,7 @@ public class SimpleBox
     // top panel
     public static String makeTopPanelPath(double x, double y, double width, double depth, double toothWidth) 
     {
-        double toothDepth = 3.0;
+        double toothDepth = Material.THICKNESS;
         
         if (toothWidth <= 0.0) toothWidth = 2.0;
         if (width <= 0.0) width = 1.0;

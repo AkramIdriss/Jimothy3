@@ -34,19 +34,20 @@ public class SlidingBoxTest {
     }
 
     /**
-     * The drawer is sized from the outer box using 3 mm material:
-     *   innerWidth  = outerWidth  - 2 * 3
-     *   innerDepth  = outerDepth  - 3
-     *   innerHeight = outerHeight - 3
-     * An outer box of 100 x 80 x 60 should give an inner box of 94 x 77 x 57,
+     * The drawer is sized from the outer box using the material thickness T (6 mm):
+     *   innerWidth  = outerWidth  - 2 * T
+     *   innerDepth  = outerDepth  - T
+     *   innerHeight = outerHeight - T
+     * An outer box of 100 x 80 x 60 should give an inner box of 88 x 74 x 54,
      * which generateBoxSVG() prints in its dimension label.
      */
     @Test
     public void innerDrawerSizedFromOuterBox() {
         String out = svg(W, D, H, "");
+        double t = Material.THICKNESS;
 
         assertTrue(out.contains("Outer: 100 × 80 × 60 mm"));
-        assertTrue(out.contains("Inner: 94 × 77 × 57 mm"));
+        assertTrue(out, out.contains(String.format("Inner: %.0f × %.0f × %.0f mm", 100 - 2 * t, 80 - t, 60 - t)));
     }
 
     /**

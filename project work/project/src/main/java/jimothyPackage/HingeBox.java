@@ -34,7 +34,7 @@ public class HingeBox
     public static final String LEFT_SIDE = "left side";
     public static final List<String> ENGRAVABLE_PANELS = List.of(LID, FRONT, BACK, RIGHT_SIDE, LEFT_SIDE);
 
-    public static final double THICKNESS = 3.0;
+    public static final double THICKNESS = Material.THICKNESS;
     public static final double DEFAULT_LID_HEIGHT = 20.0;
     public static final double PIN_RADIUS = 2.5; // radius of laser-cut wooden axle pin (5 mm diameter)
 

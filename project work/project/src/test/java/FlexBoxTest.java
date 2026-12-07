@@ -24,6 +24,9 @@ import org.junit.Test;
 public class FlexBoxTest {
 
     private static final double EPS = 1e-6;
+    private static final double T = Material.THICKNESS;   // material thickness: how far the teeth stick out
+
+    private static String mm(double v) { return String.format("%.3f", v); }
     private static final Pattern NUMBER = Pattern.compile("-?\\d+\\.\\d+");
 
     // the default test box: 100 wide, 100 tall, 100 deep, 5 mm teeth, 15 mm corners
@@ -32,17 +35,17 @@ public class FlexBoxTest {
     }
 
     /**
-     * The side panels sit inside the strip, so they are 2 x 3 mm smaller than the outside size.
-     * The strip is as wide as the box.
+     * The side panels sit inside the strip, so they are 2 x T smaller than the outside size.
+     * The strip is as wide as the box. The latch is 8 x T long, but at most a third of the side.
      */
     @Test
     public void sidePanelsAreInsideTheWall() {
         FlexBox.Layout box = box();
-        assertEquals(94.0, box.sideDepth(), EPS);
-        assertEquals(94.0, box.sideHeight(), EPS);
+        assertEquals(100 - 2 * T, box.sideDepth(), EPS);
+        assertEquals(100 - 2 * T, box.sideHeight(), EPS);
         assertEquals(100.0, box.width(), EPS);
         assertEquals(15.0, box.radius(), EPS);
-        assertEquals(24.0, box.latch(), EPS);
+        assertEquals(Math.min(8 * T, (100 - 2 * T) / 3.0), box.latch(), EPS);
     }
 
     /**
@@ -62,12 +65,13 @@ public class FlexBoxTest {
      */
     @Test
     public void radiusShrinksToFitSmallBoxes() {
-        // 30 mm deep -> side panel 24 deep -> radius at most 12
-        assertEquals(12.0, FlexBox.Layout.of(100, 100, 30, 15).radius(), EPS);
-        // 40 mm tall -> side panel 34 tall -> latch 34/3, radius at most (34 - 34/3) / 2
+        // 30 mm deep -> side panel 30 - 2T deep -> radius at most half that
+        assertEquals((30 - 2 * T) / 2.0, FlexBox.Layout.of(100, 100, 30, 15).radius(), EPS);
+        // 40 mm tall -> side panel s = 40 - 2T tall -> latch s/3, radius at most (s - s/3) / 2
+        double s = 40 - 2 * T;
         FlexBox.Layout shortBox = FlexBox.Layout.of(100, 40, 100, 15);
-        assertEquals(34.0 / 3.0, shortBox.latch(), EPS);
-        assertEquals((34.0 - 34.0 / 3.0) / 2.0, shortBox.radius(), EPS);
+        assertEquals(s / 3.0, shortBox.latch(), EPS);
+        assertEquals((s - s / 3.0) / 2.0, shortBox.radius(), EPS);
         // no radius given -> the boxes.py default of 15
         assertEquals(15.0, FlexBox.Layout.of(100, 100, 100, 0).radius(), EPS);
     }
@@ -110,17 +114,18 @@ public class FlexBoxTest {
     }
 
     /**
-     * The teeth on the side panel stick out 3 mm past the panel, and the right side panel
+     * The teeth on the side panel stick out T past the panel, and the right side panel
      * (unmirrored, at 0,0) has four quarter-circle corners.
      */
     @Test
     public void sidePanelShape() {
         FlexBox.Layout box = box();
+        double reach = box.sideDepth() + T;                           // teeth reach past the panel's far edge
         String side = FlexBox.makeSidePanelPath(0, 0, box, 5, false);
-        assertTrue(side, side.startsWith("M 0.000 39.000 "));          // under the 15 corner + 24 latch
-        assertTrue(side.contains("L -3.000 "));                        // front teeth and latch bump
-        assertTrue(side.contains(" 97.000 "));                         // bottom teeth reach 94 + 3
-        assertTrue(side.contains("L 97.000 "));                        // back teeth reach 94 + 3
+        assertTrue(side, side.startsWith("M 0.000 " + mm(15 + box.latch()) + " "));  // under the corner + latch
+        assertTrue(side.contains("L " + mm(-T) + " "));               // front teeth and latch bump
+        assertTrue(side.contains(" " + mm(reach) + " "));             // bottom teeth
+        assertTrue(side.contains("L " + mm(reach) + " "));            // back teeth
         assertEquals(4, count(side, " A "));
         assertEquals(4, count(side, " 0 0 0 "));                       // anticlockwise arcs
         assertTrue(side.endsWith("Z"));
@@ -140,14 +145,14 @@ public class FlexBoxTest {
         String mirrored = FlexBox.makeSidePanelPath(0, 0, box, 5, true);
         assertEquals(4, count(mirrored, " 0 0 1 "));
 
-        // first point: x mirrored (0 -> 94), y the same
+        // first point: x mirrored (0 -> the panel's width), y the same
         assertEquals(0.0, right[0], EPS);
-        assertEquals(94.0, left[0], EPS);
+        assertEquals(box.sideDepth(), left[0], EPS);
         assertEquals(right[1], left[1], EPS);
     }
 
     /**
-     * The strip outline is one closed loop: 3 mm slots on both long edges, no zero-length or doubled lines
+     * The strip outline is one closed loop: T-deep slots on both long edges, no zero-length or doubled lines
      * (a slot right at the end of the strip used to leave a doubled line there).
      */
     @Test
@@ -156,8 +161,8 @@ public class FlexBoxTest {
         String strip = FlexBox.makeStripOutlinePath(0, 0, box, 5);
         assertTrue(strip.startsWith("M "));
         assertTrue(strip.endsWith("Z"));
-        assertTrue(strip.contains(" 3.000 "));     // top slots
-        assertTrue(strip.contains(" 97.000 "));    // bottom slots (100 - 3)
+        assertTrue(strip.contains(" " + mm(T) + " "));         // top slots
+        assertTrue(strip.contains(" " + mm(100 - T) + " "));   // bottom slots
 
         double[] n = numbers(strip);
         for (int i = 0; i + 3 < n.length; i += 2) {

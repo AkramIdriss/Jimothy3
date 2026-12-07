@@ -872,7 +872,7 @@ for (int i = 0; i < totalSegmentsHorizontal; i++) {
         if (engravings == null) engravings = EngravingPlan.none();
         String engraving = null; // the panel methods below take this but do not use it; engravings are drawn by the plan
 
-        double thickness = 3.0;
+        double thickness = Material.THICKNESS;
         double outerWidth = width;
         double outerDepth = depth;
         double outerHeight = height;

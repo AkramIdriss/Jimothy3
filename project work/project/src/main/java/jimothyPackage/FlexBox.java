@@ -26,7 +26,7 @@ public class FlexBox
     public static final List<String> ENGRAVABLE_PANELS = List.of(LID, FRONT, RIGHT_SIDE, LEFT_SIDE);
 
     // material, corner and latch defaults (mm)
-    public static final double THICKNESS = 3.0;
+    public static final double THICKNESS = Material.THICKNESS;
     public static final double DEFAULT_RADIUS = 15.0;       // corner radius (same default as boxes.py)
     public static final double LATCH_SIZE = 8 * THICKNESS;  // length of the latch flap (boxes.py: 8 x thickness)
 

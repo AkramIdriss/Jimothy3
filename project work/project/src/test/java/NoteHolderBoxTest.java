@@ -127,14 +127,15 @@ public class NoteHolderBoxTest {
 
     /**
      * The bottom panel is a single closed outline (no separate slots), inset
-     * 3 mm from its origin, with six male teeth reaching out to the panel
+     * one material thickness from its origin, with six male teeth reaching out to the panel
      * edge on the top, right and left sides to fit the side/back slots.
      */
     @Test
     public void bottomPanelIsOneOutlineWithSixTeethPerSide() {
         String bottom = NoteHolderBox.makeBottomPanelNHPath(0, 0, STICKY_W, DEPTH, HEIGHT, TOOTH);
 
-        assertTrue(bottom.startsWith("M 3.000 3.000 "));
+        String t = String.format("%.3f", Material.THICKNESS);
+        assertTrue(bottom, bottom.startsWith("M " + t + " " + t + " "));
         assertEquals(1, bottom.split("Z", -1).length - 1);
 
         assertEquals(6, bottom.split("V 0\\.000 ", -1).length - 1);   // top edge

@@ -30,13 +30,13 @@ public class NoteHolderBox
     public static final List<String> ENGRAVABLE_PANELS = List.of(BOTTOM, BACK, SIDE, SIDE_2);
 
     // the back and side panels have a row of slots this far (mm) up from their bottom edge; engravings stay above it
-    private static final double SLOT_ROW_CLEARANCE = 16.0;
+    private static final double SLOT_ROW_CLEARANCE = 12.5 + Material.THICKNESS + 0.5;
 
     // front panel (left and right)
     public static String makeFrontPanelNHPath(double x, double y, double noteWidth, double noteDepth, double noteHeight, double toothWidth)
     {
         StringBuilder path = new StringBuilder();
-        int toothDepth = 3;
+        double toothDepth = Material.THICKNESS;
         double cornerLength = 9.75;
         double gap = 13.0;
         
@@ -96,7 +96,7 @@ public class NoteHolderBox
         
         // HOLE 1
         double holeWidth = 5.8;
-        double holeHeight = 3;
+        double holeHeight = Material.THICKNESS; // slot as tall as the floor is thick
         double holeY = y + noteHeight - 12.5;
         double spacing = noteWidth / 7.0;
         double holeX = x + 5.783 + toothDepth;
@@ -115,7 +115,7 @@ public class NoteHolderBox
         StringBuilder path = new StringBuilder();
         
         double backToothWidth = 5.8;
-        int toothDepth = 3;
+        double toothDepth = Material.THICKNESS;
         double cornerLength = 10.5;
         double bridgeOne = noteWidth / 4;
         double bridgeTwo = noteWidth / 2;
@@ -225,7 +225,7 @@ public class NoteHolderBox
     public static String makeSidePanelNHPath(double x, double y, double noteWidth, double noteDepth, double noteHeight, double toothWidth)
     {
         StringBuilder path = new StringBuilder();
-        int toothDepth = 3;
+        double toothDepth = Material.THICKNESS;
         double cornerLength = 15.5;
         double bridgeOne = noteDepth / 4;
         double bridgeTwo = noteDepth / 2;
@@ -309,7 +309,7 @@ public class NoteHolderBox
         
         // HOLES
         double holeWidth = 5.8;
-        double holeHeight = 3;
+        double holeHeight = Material.THICKNESS; // slot as tall as the floor is thick
         double holeY = y + noteHeight - 12.5;
         double spacing = noteDepth / 7.0;
         
@@ -329,17 +329,17 @@ public class NoteHolderBox
     public static String makeBottomPanelNHPath(double x, double y, double noteWidth, double noteDepth, double noteHeight, double toothWidth) 
     {
         StringBuilder path = new StringBuilder();
-        double toothDepth = 3;
+        double toothDepth = Material.THICKNESS;
         double bottomToothWidth = 5.7;
         double cornerLength = 5.783;
-        double bridgeOne = ((noteWidth - 6) / 4) - cornerLength - bottomToothWidth;
-        double bridgeTwo = (noteWidth - 6) / 2;
+        double bridgeOne = ((noteWidth - 2 * toothDepth) / 4) - cornerLength - bottomToothWidth;
+        double bridgeTwo = (noteWidth - 2 * toothDepth) / 2;
         double spacingWidth = (noteWidth) / 7.0;
         double spacingDepth = (noteDepth) / 7.0;
         
-        path.append(String.format("M %.3f %.3f ", x + 3, y + 3));
-        double currentX = x + 3;
-        double currentY = y + 3;
+        path.append(String.format("M %.3f %.3f ", x + toothDepth, y + toothDepth));
+        double currentX = x + toothDepth;
+        double currentY = y + toothDepth;
         
         // TOP SIDE - male teeth using spacing formula
         path.append(String.format("H %.3f ", currentX + cornerLength));
@@ -356,8 +356,8 @@ public class NoteHolderBox
             currentX = toothX + bottomToothWidth;
         }
         
-        path.append(String.format("H %.3f ", x + noteWidth - 3));
-        currentX = x + noteWidth - 3;
+        path.append(String.format("H %.3f ", x + noteWidth - toothDepth));
+        currentX = x + noteWidth - toothDepth;
         
         // RIGHT SIDE - using spacing formula
         path.append(String.format("V %.3f ", currentY + cornerLength));
@@ -374,8 +374,8 @@ public class NoteHolderBox
             currentY = toothY + bottomToothWidth;
         }
         
-        path.append(String.format("V %.3f ", y + noteDepth - 3));
-        currentY = y + noteDepth - 3;
+        path.append(String.format("V %.3f ", y + noteDepth - toothDepth));
+        currentY = y + noteDepth - toothDepth;
         
         // BOTTOM SIDE
         // Bottom tooth 1

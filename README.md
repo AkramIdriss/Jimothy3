@@ -8,10 +8,12 @@ builds every panel with interlocking finger joints, ready to send to a laser cut
 
 ## Box Styles
 
+All boxes are cut for **6 mm (¼") material**: every finger joint's teeth are as deep as the wood is thick, so they sit flush. If your wood is a different thickness, change `THICKNESS` in `Material.java` and every box follows.
+
 | Box | Description |
 |-----|-------------|
 | **Simple Box** | A basic finger-jointed box with a custom width, height, depth, and tooth width. It can have engravings on the top, front, back and sides. |
-| **Sliding Box** | An outer box plus an inner drawer that slides out. The drawer is sized automatically from the outer box, assuming 3 mm material. |
+| **Sliding Box** | An outer box plus an inner drawer that slides out. The drawer is sized automatically from the outer box and the material thickness. |
 | **Note Holder** | A holder for sticky notes (86 mm wide) or index cards (138 mm wide). It can have engravings on the bottom, back and side panels. |
 | **Crate** | An open-top crate like the Boxes.py crate, with a rounded handle hole in all four walls (up to 100 × 25 mm, smaller on small crates). The floor is hidden inside: its tabs push through a row of slots near the bottom of each wall. Crates 100 mm or taller also get a raised, curved top around the handles and feet (a curved notch along the bottom of each wall). It can have engravings on the front, back, sides and bottom; on the walls they go below the handle. With `--lattice` (or answering yes when asked), every wall that isn't engraved gets a random pattern of rounded holes cut into it. |
 
@@ -95,6 +97,7 @@ src/
 |   |   |   +-- NoteHolderBox.java   # Sticky note / index card holder SVG generator
 |   |   |   +-- CrateBox.java        # Open-top crate with handle holes SVG generator
 |   |   |   +-- LatticePattern.java  # Random lattice of rounded holes for crate walls
+|   |   |   +-- Material.java        # The material thickness every box's teeth are cut for (6 mm)
 |   |   +-- engraving/               # Text / logo / picture engravings shared by all boxes
 |   +-- resources/UI/images/     # Logos and box preview images
 +-- test/java/                   # JUnit tests for each box type

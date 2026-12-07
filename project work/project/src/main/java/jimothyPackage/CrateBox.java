@@ -31,7 +31,7 @@ public class CrateBox
     public static final List<String> ENGRAVABLE_PANELS = List.of(FRONT, BACK, RIGHT_SIDE, LEFT_SIDE, BOTTOM);
 
     // material and handle defaults (mm)
-    public static final double THICKNESS = 6.0;
+    public static final double THICKNESS = Material.THICKNESS;
     public static final double HANDLE_OFFSET = 10.0;   // gap between the top edge and the handle hole
     public static final double HANDLE_WIDTH = 100.0;   // widest the handle hole gets
     public static final double HANDLE_HEIGHT = 25.0;   // tallest the handle hole gets
