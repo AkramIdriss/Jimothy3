@@ -4,7 +4,7 @@
 
 **Story:** Engrave my box · **Estimate:** 3 pts
 
-**As a** maker, **I want** to type the text I want engraved when I generate a box, **so that** the SVG I send to the laser cutter already has my name or label on it.
+As a maker, I want to type the text I want engraved when I generate a box, so that the SVG I send to the laser cutter already has my name or label on it.
 
 **Description.** Every box type (simple, sticky note/notecard, sliding) can already draw engraving text into its SVG. But `MainApp` never reads what the user wants engraved: it prints "What would you like to engrave?" and moves on, so `engraving` is always empty. This story connects the prompt to the generators, and makes sure any text the user types produces a valid SVG.
 

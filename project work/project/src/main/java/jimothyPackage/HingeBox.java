@@ -17,7 +17,7 @@ import engraving.Bounds;
 import engraving.EngravingPlan;
 
 /*
-Integrated Hinge Box (boxes.py style):
+Integrated Hinge Box:
 - Assemble the bottom box (Bottom Plate + Front + Back + Left Side + Right Side).
 - Assemble the lid (Lid Plate + Lid Front + Lid Back + Lid Side Left + Lid Side Right).
   The lid side walls tuck inside the box side walls via inset mortise slots on Lid Front/Back.
@@ -160,14 +160,19 @@ public class HingeBox
         // Top horizontal mortise slots for Lid Plate
         holes.append(appendMortiseHoles(x + 2 * t, y, lidPlateWidth, t * 0.5, toothWidth));
 
-        // Left & Right vertical mortise slots (inset by 1*t so Lid Side Walls sit inside Box Side Walls)
-        for (double[] tooth : teeth(lidWallHeight, toothWidth)) {
+        // Left & Right vertical mortise slots (inset by 1*t, doubled width to 2*t)
+        for (double[] tooth : teeth(lidWallHeight, toothWidth)) 
+        {
             double y0 = y + tooth[0];
             double y1 = y + tooth[1];
-            holes.append(String.format(" M %.3f %.3f L %.3f %.3f L %.3f %.3f L %.3f %.3f Z",
-                    x + t, y0, x + 2 * t, y0, x + 2 * t, y1, x + t, y1));
-            holes.append(String.format(" M %.3f %.3f L %.3f %.3f L %.3f %.3f L %.3f %.3f Z",
-                    x + width - 2 * t, y0, x + width - t, y0, x + width - t, y1, x + width - 2 * t, y1));
+            
+            // Left slot: spans from (x + t) to (x + 3 * t)
+            holes.append(String.format(" M %.3f %.3f L %.3f %.3f L %.3f %.3f L %.3f %.3f Z", 
+                x + t, y0, x + 3 * t, y0, x + 3 * t, y1, x + t, y1));
+                
+            // Right slot: spans from (x + width - 3 * t) to (x + width - t)
+            holes.append(String.format(" M %.3f %.3f L %.3f %.3f L %.3f %.3f L %.3f %.3f Z", 
+                x + width - 3 * t, y0, x + width - t, y0, x + width - t, y1, x + width - 3 * t, y1));
         }
 
         return pen.close() + holes;
