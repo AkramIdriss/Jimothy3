@@ -30,8 +30,18 @@ public class FlexBox
     public static final List<String> ENGRAVABLE_PANELS = List.of(LID, FRONT, RIGHT_SIDE, LEFT_SIDE);
 
     // material, corner and latch defaults (mm)
-    public static final double DEFAULT_RADIUS = 15.0;       // corner radius (same default as boxes.py)
-    public static double latchSize() { return 8 * Material.thickness(); }  // length of the latch flap (boxes.py: 8 x thickness)
+    // corner radius: 5 x thickness. boxes.py's fixed 15 mm is 5 x its usual 3 mm sheet; on 6 mm plywood
+    // 15 mm was too tight and the hinge snapped, so it scales with the wood like the hinge cuts do.
+    // Still capped by the box size (see Layout.of).
+    public static double defaultRadius() { return 5.0 * Material.thickness(); }
+    // length of the latch flap: boxes.py's 8 x 3 mm. A fixed size, not 8 x thickness, because on 6 mm
+    // plywood 48 mm of latch left no room on the front for the bigger corners the hinge needs.
+    public static final double LATCH_SIZE = 24.0;
+    public static double latchSize() { return LATCH_SIZE; }
+
+    // shortest straight bit the corners may leave on an edge with teeth (front, bottom, back):
+    // always room for at least one tooth, so the strip is held there
+    public static double minStraight() { return 2 * Material.thickness(); }
 
     // living hinge (boxes.py defaults: 0.5, 1 and 5 x thickness)
     public static double flexDistance() { return 0.5 * Material.thickness(); }  // gap between rows of hinge cuts
@@ -52,12 +62,15 @@ public class FlexBox
         {
             double sideDepth = depth - 2 * Material.thickness();
             double sideHeight = height - 2 * Material.thickness();
-            if (radius <= 0) radius = DEFAULT_RADIUS;
+            if (radius <= 0) radius = defaultRadius();
 
             // the latch can never take more than a third of the front
             double latch = Math.min(latchSize(), sideHeight / 3.0);
-            // the corners have to fit: two per side, and the front also has to hold the latch
-            double r = Math.min(radius, Math.min(sideDepth / 2.0, (sideHeight - latch) / 2.0));
+            // the corners have to fit: two per side, the front also has to hold the latch, and the
+            // front and bottom keep at least minStraight() for their teeth
+            double r = Math.min(radius, Math.min((sideDepth - minStraight()) / 2.0,
+                                                 (sideHeight - latch - minStraight()) / 2.0));
+            r = Math.max(0.0, r);
             return new Layout(width, sideDepth, sideHeight, r, latch);
         }
 
@@ -315,13 +328,13 @@ public class FlexBox
     // generates the SVG of the box, engraving the text (if any) on the lid and the front
     public static String generateBoxSVG(double width, double height, double depth, double toothWidth, String engraving)
     {
-        return generateBoxSVG(width, height, depth, toothWidth, DEFAULT_RADIUS, EngravingPlan.fromText(engraving, LID, FRONT));
+        return generateBoxSVG(width, height, depth, toothWidth, defaultRadius(), EngravingPlan.fromText(engraving, LID, FRONT));
     }
 
     // generates the SVG of the box with the default corner radius
     public static String generateBoxSVG(double width, double height, double depth, double toothWidth, EngravingPlan engravings)
     {
-        return generateBoxSVG(width, height, depth, toothWidth, DEFAULT_RADIUS, engravings);
+        return generateBoxSVG(width, height, depth, toothWidth, defaultRadius(), engravings);
     }
 
     // generates the SVG of the box, engraving whatever the plan puts on each panel
@@ -398,7 +411,12 @@ public class FlexBox
         // the strip runs front-to-back over the lid and top-to-bottom down the front,
         // so turn those engravings a quarter turn to read the right way up on the finished box
         svg.append(renderTurned(engravings, LID, new Bounds(stripX + box.lidStart(), stripY, box.lid(), box.width()).inset(t)));
-        svg.append(renderTurned(engravings, FRONT, new Bounds(stripX + box.frontStart(), stripY, box.front(), box.width()).inset(t)));
+        // the front only keeps clear of the slots along the strip's edges, not of the hinge: with corners big
+        // enough to bend 6 mm plywood, a small box's flat front is only minStraight() long. The engraving
+        // code takes PANEL_MARGIN_MM off every side, so the area is that much longer along the strip:
+        // what's left is exactly the flat front, and the margin across the strip keeps it off the slots.
+        double m = engraving.EngraveStyle.PANEL_MARGIN_MM;
+        svg.append(renderTurned(engravings, FRONT, new Bounds(stripX + box.frontStart() - m, stripY, box.front() + 2 * m, box.width())));
 
         svg.append("</svg>");
         return svg.toString();

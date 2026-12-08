@@ -36,7 +36,7 @@ public class FlexBoxTest {
 
     /**
      * The side panels sit inside the strip, so they are 2 x T smaller than the outside size.
-     * The strip is as wide as the box. The latch is 8 x T long, but at most a third of the side.
+     * The strip is as wide as the box. The latch is LATCH_SIZE (24 mm) long, but at most a third of the side.
      */
     @Test
     public void sidePanelsAreInsideTheWall() {
@@ -45,7 +45,7 @@ public class FlexBoxTest {
         assertEquals(100 - 2 * T, box.sideHeight(), EPS);
         assertEquals(100.0, box.width(), EPS);
         assertEquals(15.0, box.radius(), EPS);
-        assertEquals(Math.min(8 * T, (100 - 2 * T) / 3.0), box.latch(), EPS);
+        assertEquals(Math.min(FlexBox.LATCH_SIZE, (100 - 2 * T) / 3.0), box.latch(), EPS);
     }
 
     /**
@@ -61,19 +61,43 @@ public class FlexBoxTest {
     }
 
     /**
-     * Corners shrink to fit: never more than half the depth, and the front must still hold the latch.
+     * Corners shrink to fit: the front must still hold the latch, and the front and bottom keep at
+     * least minStraight() (2T) of straight edge so they still have a tooth holding the strip.
      */
     @Test
     public void radiusShrinksToFitSmallBoxes() {
-        // 30 mm deep -> side panel 30 - 2T deep -> radius at most half that
-        assertEquals((30 - 2 * T) / 2.0, FlexBox.Layout.of(100, 100, 30, 15).radius(), EPS);
-        // 40 mm tall -> side panel s = 40 - 2T tall -> latch s/3, radius at most (s - s/3) / 2
+        // 30 mm deep -> side panel 30 - 2T deep -> radius at most half of what's left after 2T of bottom
+        assertEquals((30 - 2 * T - 2 * T) / 2.0, FlexBox.Layout.of(100, 100, 30, 15).radius(), EPS);
+        // 40 mm tall -> side panel s = 40 - 2T tall -> latch s/3, radius at most (s - s/3 - 2T) / 2
         double s = 40 - 2 * T;
         FlexBox.Layout shortBox = FlexBox.Layout.of(100, 40, 100, 15);
         assertEquals(s / 3.0, shortBox.latch(), EPS);
-        assertEquals((s - s / 3.0) / 2.0, shortBox.radius(), EPS);
-        // no radius given -> the boxes.py default of 15
-        assertEquals(15.0, FlexBox.Layout.of(100, 100, 100, 0).radius(), EPS);
+        assertEquals((s - s / 3.0 - 2 * T) / 2.0, shortBox.radius(), EPS);
+        // no radius given -> 5 x thickness (30 mm on 6 mm plywood), here still capped:
+        // a 100 mm tall box has an 88 mm side; the latch and 2T of front take their share, the two corners split the rest
+        double side = 100 - 2 * T;
+        double latch = Math.min(FlexBox.LATCH_SIZE, side / 3.0);
+        assertEquals(Math.min(5 * T, (side - latch - 2 * T) / 2.0), FlexBox.Layout.of(100, 100, 100, 0).radius(), EPS);
+        // and on a box tall enough for it, the full 5 x thickness
+        assertEquals(5 * T, FlexBox.Layout.of(100, 200, 200, 0).radius(), EPS);
+    }
+
+    /**
+     * However big the corners get, the front and the bottom keep at least one tooth, so the strip is
+     * held there (with 30 mm corners a 100 mm box used to have no straight front left at all).
+     */
+    @Test
+    public void cornersNeverEatTheLastTooth() {
+        for (double height : new double[] { 40, 60, 80, 100, 150 }) {
+            for (double depth : new double[] { 40, 60, 80, 100, 150 }) {
+                for (double tooth : new double[] { 5, 8, 10 }) {
+                    FlexBox.Layout box = FlexBox.Layout.of(100, height, depth, 0);
+                    String size = height + " tall, " + depth + " deep, " + tooth + " mm teeth";
+                    assertFalse("no front tooth: " + size, FlexBox.teeth(box.front(), tooth).isEmpty());
+                    assertFalse("no bottom tooth: " + size, FlexBox.teeth(box.bottom(), tooth).isEmpty());
+                }
+            }
+        }
     }
 
     /**
