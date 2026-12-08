@@ -134,7 +134,7 @@ public class NoteHolderBoxTest {
     public void bottomPanelIsOneOutlineWithSixTeethPerSide() {
         String bottom = NoteHolderBox.makeBottomPanelNHPath(0, 0, STICKY_W, DEPTH, HEIGHT, TOOTH);
 
-        String t = String.format("%.3f", Material.THICKNESS);
+        String t = String.format("%.3f", Material.thickness());
         assertTrue(bottom, bottom.startsWith("M " + t + " " + t + " "));
         assertEquals(1, bottom.split("Z", -1).length - 1);
 

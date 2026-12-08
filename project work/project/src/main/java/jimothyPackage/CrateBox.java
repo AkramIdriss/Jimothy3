@@ -31,7 +31,6 @@ public class CrateBox
     public static final List<String> ENGRAVABLE_PANELS = List.of(FRONT, BACK, RIGHT_SIDE, LEFT_SIDE, BOTTOM);
 
     // material and handle defaults (mm)
-    public static final double THICKNESS = Material.THICKNESS;
     public static final double HANDLE_OFFSET = 10.0;   // gap between the top edge and the handle hole
     public static final double HANDLE_WIDTH = 100.0;   // widest the handle hole gets
     public static final double HANDLE_HEIGHT = 25.0;   // tallest the handle hole gets
@@ -42,8 +41,10 @@ public class CrateBox
     public static final double FEET = 8.0;             // how deep the notch between the feet is
     public static final double CURVE = 12.0;           // how wide each S-curve (top and feet) is
     public static final double FLOOR_ABOVE_FEET = 6.0; // wood between the feet notch and the floor slots
-    public static final double SLOT_EDGE = THICKNESS;  // wood under the floor slots on a crate without feet
     public static final double SHAPED_HEIGHT = 100.0;  // crates this tall or taller get feet and a raised top
+
+    // wood under the floor slots on a crate without feet: one thickness
+    public static double slotEdge() { return Material.thickness(); }
 
     // the shape shared by all four walls of one crate (so the floor slots line up all the way round)
     // rise and feet are 0 when the crate is too small to have them
@@ -53,21 +54,21 @@ public class CrateBox
         public static WallShape forCrate(double shortestWall, double height, double toothWidth)
         {
             if (toothWidth <= 0.0) toothWidth = 2.0;
-            double shoulder = Math.max(15.0, 2 * toothWidth + THICKNESS + 4.0); // corner "ears" and feet
+            double shoulder = Math.max(15.0, 2 * toothWidth + Material.thickness() + 4.0); // corner "ears" and feet
             boolean room = shortestWall >= 2 * (shoulder + CURVE) + 40.0 && height >= SHAPED_HEIGHT;
             return room
                 ? new WallShape(RISE, FEET, shoulder, CURVE, FEET + FLOOR_ABOVE_FEET)
-                : new WallShape(0.0, 0.0, shoulder, CURVE, SLOT_EDGE);
+                : new WallShape(0.0, 0.0, shoulder, CURVE, slotEdge());
         }
 
         public boolean shaped() { return rise > 0.0; }
 
         // top of the floor slots in a wall whose top is at y
-        public double slotTop(double y, double height) { return y + height - lift - THICKNESS; }
+        public double slotTop(double y, double height) { return y + height - lift - Material.thickness(); }
     }
 
     // the smallest crate height the floor slots fit in
-    public static double minHeight() { return SLOT_EDGE + THICKNESS + 12.0; }
+    public static double minHeight() { return slotEdge() + Material.thickness() + 12.0; }
 
     // ---- slots and tabs that hold the floor ----
 
@@ -103,7 +104,7 @@ public class CrateBox
     public static String makeWallPanelPath(double x, double y, double width, double height, double toothWidth,
                                            boolean teethOut, WallShape shape)
     {
-        double toothDepth = THICKNESS;
+        double toothDepth = Material.thickness();
 
         if (toothWidth <= 0.0) toothWidth = 2.0;
         if (width <= 0.0) width = 1.0;
@@ -201,18 +202,18 @@ public class CrateBox
     public static String makeFloorSlotsPath(double x, double y, double width, double height, double toothWidth,
                                             boolean teethOut, WallShape shape)
     {
-        double start = teethOut ? x : x + THICKNESS;
-        double length = teethOut ? width : width - 2 * THICKNESS;
+        double start = teethOut ? x : x + Material.thickness();
+        double length = teethOut ? width : width - 2 * Material.thickness();
         double tab = tabLength(length, toothWidth);
         double slotTop = shape.slotTop(y, height);
-        double c = Material.FIT_CLEARANCE / 2.0; // half the clearance on each side of the tab
+        double c = Material.fitClearance() / 2.0; // half the clearance on each side of the tab
 
         StringBuilder path = new StringBuilder();
         for (double s : tabStarts(length, toothWidth))
         {
             if (path.length() > 0) path.append(' ');
             path.append(String.format("M %.3f %.3f H %.3f V %.3f H %.3f Z",
-                    start + s - c, slotTop - c, start + s + tab + c, slotTop + THICKNESS + c, start + s - c));
+                    start + s - c, slotTop - c, start + s + tab + c, slotTop + Material.thickness() + c, start + s - c));
         }
         return path.toString();
     }
@@ -230,7 +231,7 @@ public class CrateBox
         if (toothWidth <= 0.0) toothWidth = 2.0;
         double sideMargin = shape.shaped()
                 ? shape.shoulder() + shape.curve() + 6.0  // stay inside the raised middle
-                : toothWidth * 2 + THICKNESS;             // stay clear of the corner teeth
+                : toothWidth * 2 + Material.thickness();             // stay clear of the corner teeth
         double holeWidth = Math.min(HANDLE_WIDTH, wallWidth - 2 * sideMargin);
         double holeHeight = Math.min(HANDLE_HEIGHT, wallHeight * 0.25);
 
@@ -291,8 +292,8 @@ public class CrateBox
     // THICKNESS out through the wall slots; (x, y) is the top-left of the floor itself, not its tabs
     public static String makeFloorPanelPath(double x, double y, double width, double depth, double toothWidth)
     {
-        double fw = width - 2 * THICKNESS;   // fits between the side walls
-        double t = THICKNESS;
+        double fw = width - 2 * Material.thickness();   // fits between the side walls
+        double t = Material.thickness();
         double[] alongX = tabStarts(fw, toothWidth);
         double[] alongY = tabStarts(depth, toothWidth);
         double tabX = tabLength(fw, toothWidth);
@@ -357,7 +358,7 @@ public class CrateBox
         Bounds hole = handleHole(x, y, width, height, toothWidth, shape);
         double top = (hole == null ? y + shape.rise() : hole.y() + hole.height()) + strut;
         double bottom = shape.slotTop(y, height) - strut;
-        double side = THICKNESS + strut; // the corner teeth reach THICKNESS into the wall
+        double side = Material.thickness() + strut; // the corner teeth reach one thickness into the wall
         return new Bounds(x + side, top, Math.max(0, width - 2 * side), Math.max(0, bottom - top));
     }
 
@@ -401,10 +402,10 @@ public class CrateBox
             System.out.println("Error: All values must be positive!");
             return "";
         }
-        if (height < minHeight() || width <= 2 * THICKNESS + toothWidth)
+        if (height < minHeight() || width <= 2 * Material.thickness() + toothWidth)
         {
             System.out.printf("Error: The crate is too small (height must be at least %.0f mm and width over %.0f mm).%n",
-                    minHeight(), 2 * THICKNESS + toothWidth);
+                    minHeight(), 2 * Material.thickness() + toothWidth);
             return "";
         }
 
@@ -425,11 +426,11 @@ public class CrateBox
         // row 2: back, floor (its tabs stick out THICKNESS on every side)
         double backX = padding;
         double backY = frontY + height + spacing;
-        double floorX = backX + width + spacing + THICKNESS;
-        double floorY = backY + THICKNESS;
+        double floorX = backX + width + spacing + Material.thickness();
+        double floorY = backY + Material.thickness();
 
         double totalWidth = Math.max(side2X + depth, floorX + width) + padding;
-        double totalHeight = Math.max(backY + height, floorY + depth + THICKNESS) + padding;
+        double totalHeight = Math.max(backY + height, floorY + depth + Material.thickness()) + padding;
 
         // SVG header
         svg.append("<?xml version='1.0' encoding='UTF-8'?>\n");
@@ -471,10 +472,10 @@ public class CrateBox
         svg.append(wallLattice(pattern, engravings, BACK, 4, backX, backY, width, height, toothWidth, shape));
 
         // Bottom (the hidden floor; engraving goes on its top face)
-        double floorWidth = width - 2 * THICKNESS;
+        double floorWidth = width - 2 * Material.thickness();
         svg.append("<path d='").append(makeFloorPanelPath(floorX, floorY, width, depth, toothWidth)).append("' class='cut' />\n");
         svg.append(String.format("<text x='%.1f' y='%.1f' class='label' text-anchor='middle'>Bottom</text>\n",
-                                floorX + floorWidth/2, floorY - THICKNESS - 10));
+                                floorX + floorWidth/2, floorY - Material.thickness() - 10));
         svg.append(engravings.render(BOTTOM, new Bounds(floorX, floorY, floorWidth, depth).inset(2.0)));
 
         svg.append("</svg>");

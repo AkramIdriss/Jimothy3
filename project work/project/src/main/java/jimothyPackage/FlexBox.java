@@ -26,14 +26,13 @@ public class FlexBox
     public static final List<String> ENGRAVABLE_PANELS = List.of(LID, FRONT, RIGHT_SIDE, LEFT_SIDE);
 
     // material, corner and latch defaults (mm)
-    public static final double THICKNESS = Material.THICKNESS;
     public static final double DEFAULT_RADIUS = 15.0;       // corner radius (same default as boxes.py)
-    public static final double LATCH_SIZE = 8 * THICKNESS;  // length of the latch flap (boxes.py: 8 x thickness)
+    public static double latchSize() { return 8 * Material.thickness(); }  // length of the latch flap (boxes.py: 8 x thickness)
 
     // living hinge (boxes.py defaults: 0.5, 1 and 5 x thickness)
-    public static final double FLEX_DISTANCE = 0.5 * THICKNESS;   // gap between rows of hinge cuts
-    public static final double FLEX_CONNECTION = 1.0 * THICKNESS; // uncut bridge between cuts in a row
-    public static final double FLEX_CUT = 5.0 * THICKNESS;        // longest a single hinge cut gets
+    public static double flexDistance() { return 0.5 * Material.thickness(); }  // gap between rows of hinge cuts
+    public static double flexConnection() { return 1.0 * Material.thickness(); }  // uncut bridge between cuts in a row
+    public static double flexCut() { return 5.0 * Material.thickness(); }  // longest a single hinge cut gets
 
     /**
      * All the sizes that the side panels and the strip have to agree on.
@@ -47,12 +46,12 @@ public class FlexBox
     {
         public static Layout of(double width, double height, double depth, double radius)
         {
-            double sideDepth = depth - 2 * THICKNESS;
-            double sideHeight = height - 2 * THICKNESS;
+            double sideDepth = depth - 2 * Material.thickness();
+            double sideHeight = height - 2 * Material.thickness();
             if (radius <= 0) radius = DEFAULT_RADIUS;
 
             // the latch can never take more than a third of the front
-            double latch = Math.min(LATCH_SIZE, sideHeight / 3.0);
+            double latch = Math.min(latchSize(), sideHeight / 3.0);
             // the corners have to fit: two per side, and the front also has to hold the latch
             double r = Math.min(radius, Math.min(sideDepth / 2.0, (sideHeight - latch) / 2.0));
             return new Layout(width, sideDepth, sideHeight, r, latch);
@@ -112,7 +111,7 @@ public class FlexBox
      */
     public static String makeSidePanelPath(double x, double y, Layout box, double toothWidth, boolean mirror)
     {
-        double t = THICKNESS;
+        double t = Material.thickness();
         double r = box.radius();
         double d = box.sideDepth();
         double h = box.sideHeight();
@@ -198,7 +197,7 @@ public class FlexBox
      */
     public static String makeStripOutlinePath(double x, double y, Layout box, double toothWidth)
     {
-        double t = THICKNESS;
+        double t = Material.thickness();
         double length = box.stripLength();
         double w = box.width();
         List<double[]> slots = stripSlots(box, toothWidth);
@@ -247,16 +246,16 @@ public class FlexBox
     {
         StringBuilder path = new StringBuilder();
         double w = box.width();
-        double c = FLEX_CONNECTION;
+        double c = flexConnection();
 
         // even-row cuts, spread evenly across the strip
-        int cuts = (int) Math.max(1, Math.ceil((w - c) / (FLEX_CUT + c)));
+        int cuts = (int) Math.max(1, Math.ceil((w - c) / (flexCut() + c)));
         double cutLength = (w - (cuts + 1) * c) / cuts;
         if (cutLength <= 0) return "";
 
         for (double start : box.cornerStarts()) {
             int row = 0;
-            for (double s = start + FLEX_DISTANCE / 2.0; s < start + box.corner(); s += FLEX_DISTANCE, row++) {
+            for (double s = start + flexDistance() / 2.0; s < start + box.corner(); s += flexDistance(), row++) {
                 double px = x + s;
                 if (row % 2 == 0) {
                     for (int i = 0; i < cuts; i++) {
@@ -332,7 +331,7 @@ public class FlexBox
             return "";
         }
 
-        double t = THICKNESS;
+        double t = Material.thickness();
         if (depth <= 2 * t + 2 || height <= 2 * t + 2)
         {
             System.out.println("Error: The box is too small for a flex box (height and depth must be over " + (2 * t + 2) + " mm).");

@@ -28,7 +28,7 @@ public class SimpleBox
     //front panel
     public static String makeFrontPanelPath(double x, double y, double width, double height, double toothWidth) 
     {
-        double thickness = Material.THICKNESS;
+        double thickness = Material.thickness();
         double toothDepth = thickness;
         
         if (toothWidth <= 0.0) toothWidth = 2.0;
@@ -173,7 +173,7 @@ public class SimpleBox
     // is where the front/back and bottom slots start too.
     public static String makeSidePanelPath(double x, double y, double width, double height, double toothWidth)
     {
-        double thickness = Material.THICKNESS;
+        double thickness = Material.thickness();
         double toothDepth = thickness;
 
         if (toothWidth <= 0.0) toothWidth = 2.0;
@@ -315,7 +315,7 @@ public class SimpleBox
     // bottom panel
     public static String makeBottomPanelPath(double x, double y, double width, double depth, double toothWidth) 
     {
-        double thickness = Material.THICKNESS;
+        double thickness = Material.thickness();
         double toothDepth = thickness;
         double brim = 6.0;
         
@@ -447,7 +447,7 @@ public class SimpleBox
     // face of the walls), which is where the front/back and side slots start too.
     public static String makeTopPanelPath(double x, double y, double width, double depth, double toothWidth)
     {
-        double toothDepth = Material.THICKNESS;
+        double toothDepth = Material.thickness();
 
         if (toothWidth <= 0.0) toothWidth = 2.0;
         if (width <= 0.0) width = 1.0;
@@ -592,7 +592,7 @@ public class SimpleBox
             return "";
         }
 
-        double thickness = Material.THICKNESS;
+        double thickness = Material.thickness();
         if (width <= 2 * thickness || depth <= 2 * thickness)
         {
             System.out.println("Error: Width and depth must be more than twice the material thickness!");

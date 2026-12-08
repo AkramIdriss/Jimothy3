@@ -8,7 +8,7 @@ builds every panel with interlocking finger joints, ready to send to a laser cut
 
 ## Box Styles
 
-All boxes are cut for **6 mm (¼") material**: every finger joint's teeth are as deep as the wood is thick, so they sit flush. If your wood is a different thickness, change `THICKNESS` in `Material.java` and every box follows.
+All boxes are cut for **6 mm (¼") material**: every finger joint's teeth are as deep as the wood is thick, so they sit flush. If your wood is a different thickness, add `--thickness MM` to the one-line command (or change `DEFAULT_THICKNESS` in `Material.java`) and every box follows. Every slot is also 0.5 mm bigger than its tab so the tabs slide in; change that with `--clearance MM`.
 
 | Box | Description |
 |-----|-------------|
@@ -46,12 +46,13 @@ mvn compile exec:java -Dexec.args="sliding 100 80 60 5 --text Pencils --on outer
 mvn compile exec:java -Dexec.args="note 1 --picture cat.png --on back"
 mvn compile exec:java -Dexec.args="crate 200 150 100 6 --text Toys --on front"
 mvn compile exec:java -Dexec.args="crate 300 200 200 10 --lattice --seed 7"
+mvn compile exec:java -Dexec.args="simple 100 80 60 5 --thickness 3 --output ~/Desktop/thin_box.svg"
 ```
 Or, after `mvn compile`, without Maven:
 ```bash
 java -cp target/classes jimothypackage.MainApp simple 100 80 60 5 --text "Sarah's|Recipes" --font serif
 ```
-`simple`, `sliding`, `crate`, `hinge` and `flex` take `LENGTH WIDTH HEIGHT TOOTH`. `note` takes a style: `1` (sticky note) or `2` (index card).
+`simple`, `sliding`, `crate`, `hinge` and `flex` take `LENGTH WIDTH HEIGHT TOOTH`. `note` takes a style: `1` (sticky note) or `2` (index card). Each side must be more than 4 × the material thickness (24 mm for 6 mm wood) and at most 1000 mm.
 
 | Option | Meaning |
 |--------|---------|
@@ -61,10 +62,13 @@ java -cp target/classes jimothypackage.MainApp simple 100 80 60 5 --text "Sarah'
 | `--picture FILE.png` | Engrave a picture in black and white |
 | `--on PANEL` | Panel for the engraving before it (`--help` lists each box's panels) |
 | `--no-preview` | Skip the terminal preview |
+| `--thickness MM` | Material thickness, how deep every tooth is (default 6, at most 20) |
+| `--clearance MM` | Extra room in every slot so tabs slide in (default 0.5); raise it if tabs jam, lower it if they wobble |
+| `--output FILE` | Where to save the SVG. A bare name goes to Downloads; a path like `~/Desktop/box.svg` is used as given |
 | `--lattice` | Crate only: cut a random lattice of holes into every wall that isn't engraved |
 | `--strut MM` / `--cell MM` / `--seed N` | Crate only: wood between holes (default 6), rough hole size (default 35), which pattern (same seed = same crate) |
 
-Run with no arguments to be asked questions instead.
+Without `--output`, files are saved to your Downloads folder with a name made from the box and its sizes. Run with no arguments to be asked questions instead.
 
 ### Preview in the terminal
 Both ways finish by drawing the sheet in the terminal: `- | +` are cut lines, `.` are small slots, words inside a

@@ -130,7 +130,7 @@ public class LatticePatternTest {
         // 300 x 200 wall: handle is 25 tall starting 10 down, so the area starts at 10 + 25 + 6 = 41
         Bounds area = CrateBox.wallPatternArea(0, 0, 300, 200, 10, 6);
         assertEquals(41, area.y(), 1e-9);
-        double t = CrateBox.THICKNESS;
+        double t = Material.thickness();
         assertEquals(t + 6, area.x(), 1e-9);              // teeth reach T in, then a 6 mm strut
         assertEquals(300 - 2 * (t + 6), area.width(), 1e-9);
         // floor slots start at 200 - 14 (feet + wood) - T, then a strut

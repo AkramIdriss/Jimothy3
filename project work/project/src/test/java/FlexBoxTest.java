@@ -24,7 +24,7 @@ import org.junit.Test;
 public class FlexBoxTest {
 
     private static final double EPS = 1e-6;
-    private static final double T = Material.THICKNESS;   // material thickness: how far the teeth stick out
+    private static final double T = Material.thickness();   // material thickness: how far the teeth stick out
 
     private static String mm(double v) { return String.format("%.3f", v); }
     private static final Pattern NUMBER = Pattern.compile("-?\\d+\\.\\d+");
@@ -197,13 +197,13 @@ public class FlexBoxTest {
 
             boolean touchesEdge = n[i + 1] < EPS || n[i + 3] > box.width() - EPS;
             if (!touchesEdge) {
-                assertTrue("cut too long: " + length, length <= FlexBox.FLEX_CUT + EPS);
+                assertTrue("cut too long: " + length, length <= FlexBox.flexCut() + EPS);
             }
             cutPerRow.merge(x, length, Double::sum);
         }
         assertFalse(cutPerRow.isEmpty());
         for (double total : cutPerRow.values()) {
-            assertTrue("a row is cut right through", total < box.width() - FlexBox.FLEX_CONNECTION + EPS);
+            assertTrue("a row is cut right through", total < box.width() - FlexBox.flexConnection() + EPS);
         }
     }
 

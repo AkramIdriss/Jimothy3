@@ -21,7 +21,7 @@ import org.junit.Test;
 
 public class CrateBoxTest {
 
-    private static final double T = CrateBox.THICKNESS;   // material thickness (Material.THICKNESS)
+    private static final double T = Material.thickness();   // material thickness (Material.thickness())
 
     private static String mm(double v) { return String.format("%.3f", v); }
 
@@ -93,19 +93,19 @@ public class CrateBoxTest {
         assertEquals(sideTabs, count(floor, "H " + mm(floorEdge + T) + " "));
         // front wall slots start THICKNESS in, where the floor edge starts once the sides are on,
         // less half the fit clearance (the slot is a little bigger than the tab all round)
-        double c = Material.FIT_CLEARANCE / 2;
+        double c = Material.fitClearance() / 2;
         assertTrue(frontSlots.startsWith("M " + mm(T + CrateBox.tabStarts(floorEdge, 10)[0] - c) + " "));
     }
 
     /**
-     * Every floor slot is Material.FIT_CLEARANCE longer and taller than the tab that goes in it,
+     * Every floor slot is Material.fitClearance() longer and taller than the tab that goes in it,
      * so the floor slides in even when the plywood is a little thicker than 6 mm.
      */
     @Test
     public void floorSlotsHaveFitClearance() {
         CrateBox.WallShape shape = CrateBox.WallShape.forCrate(200, 200, 10);
         String slots = CrateBox.makeFloorSlotsPath(0, 0, 300, 200, 10, true, shape);
-        double c = Material.FIT_CLEARANCE;
+        double c = Material.fitClearance();
         double tab = CrateBox.tabLength(300, 10);
         double top = shape.slotTop(0, 200);
 
@@ -156,7 +156,7 @@ public class CrateBoxTest {
     @Test
     public void floorSlotsSitAboveFeet() {
         CrateBox.WallShape shape = CrateBox.WallShape.forCrate(200, 200, 10);
-        double slotBottom = shape.slotTop(0, 200) + CrateBox.THICKNESS;
+        double slotBottom = shape.slotTop(0, 200) + Material.thickness();
         assertEquals(200 - CrateBox.FEET - CrateBox.FLOOR_ABOVE_FEET, slotBottom, 1e-9);
     }
 

@@ -30,13 +30,13 @@ public class NoteHolderBox
     public static final List<String> ENGRAVABLE_PANELS = List.of(BOTTOM, BACK, SIDE, SIDE_2);
 
     // the back and side panels have a row of slots this far (mm) up from their bottom edge; engravings stay above it
-    private static final double SLOT_ROW_CLEARANCE = 12.5 + Material.THICKNESS + 0.5;
+    private static double slotRowClearance() { return 12.5 + Material.thickness() + 0.5; }
 
     // front panel (left and right)
     public static String makeFrontPanelNHPath(double x, double y, double noteWidth, double noteDepth, double noteHeight, double toothWidth)
     {
         StringBuilder path = new StringBuilder();
-        double toothDepth = Material.THICKNESS;
+        double toothDepth = Material.thickness();
         double cornerLength = 9.75;
         double gap = 13.0;
         
@@ -96,7 +96,7 @@ public class NoteHolderBox
         
         // HOLE 1
         double holeWidth = 5.8;
-        double holeHeight = Material.THICKNESS; // slot as tall as the floor is thick
+        double holeHeight = Material.thickness(); // slot as tall as the floor is thick
         double holeY = y + noteHeight - 12.5;
         double spacing = noteWidth / 7.0;
         double holeX = x + 5.783 + toothDepth;
@@ -115,7 +115,7 @@ public class NoteHolderBox
         StringBuilder path = new StringBuilder();
         
         double backToothWidth = 5.8;
-        double toothDepth = Material.THICKNESS;
+        double toothDepth = Material.thickness();
         double cornerLength = 10.5;
         double bridgeOne = noteWidth / 4;
         double bridgeTwo = noteWidth / 2;
@@ -225,7 +225,7 @@ public class NoteHolderBox
     public static String makeSidePanelNHPath(double x, double y, double noteWidth, double noteDepth, double noteHeight, double toothWidth)
     {
         StringBuilder path = new StringBuilder();
-        double toothDepth = Material.THICKNESS;
+        double toothDepth = Material.thickness();
         double cornerLength = 15.5;
         double bridgeOne = noteDepth / 4;
         double bridgeTwo = noteDepth / 2;
@@ -309,7 +309,7 @@ public class NoteHolderBox
         
         // HOLES
         double holeWidth = 5.8;
-        double holeHeight = Material.THICKNESS; // slot as tall as the floor is thick
+        double holeHeight = Material.thickness(); // slot as tall as the floor is thick
         double holeY = y + noteHeight - 12.5;
         double spacing = noteDepth / 7.0;
         
@@ -329,7 +329,7 @@ public class NoteHolderBox
     public static String makeBottomPanelNHPath(double x, double y, double noteWidth, double noteDepth, double noteHeight, double toothWidth) 
     {
         StringBuilder path = new StringBuilder();
-        double toothDepth = Material.THICKNESS;
+        double toothDepth = Material.thickness();
         double bottomToothWidth = 5.7;
         double cornerLength = 5.783;
         double bridgeOne = ((noteWidth - 2 * toothDepth) / 4) - cornerLength - bottomToothWidth;
@@ -524,21 +524,21 @@ public class NoteHolderBox
         svg.append("<path d='").append(backPath).append("' class='cut' />\n");
         svg.append(String.format("<text x='%.1f' y='%.1f' class='label' text-anchor='middle'>Back Panel</text>\n",
                                 backX + noteWidth / 2, backY - 10));
-        svg.append(engravings.render(BACK, new Bounds(backX, backY, noteWidth, noteHeight - SLOT_ROW_CLEARANCE)));
+        svg.append(engravings.render(BACK, new Bounds(backX, backY, noteWidth, noteHeight - slotRowClearance())));
 
         // Side Panel 1
         String sidePath = makeSidePanelNHPath(sideX, sideY, noteWidth, noteDepth, noteHeight, toothWidth);
         svg.append("<path d='").append(sidePath).append("' class='cut' />\n");
         svg.append(String.format("<text x='%.1f' y='%.1f' class='label' text-anchor='middle'>Side Panel</text>\n",
                                 sideX + noteDepth / 2, sideY - 10));
-        svg.append(engravings.render(SIDE, new Bounds(sideX, sideY, noteDepth, noteHeight - SLOT_ROW_CLEARANCE)));
+        svg.append(engravings.render(SIDE, new Bounds(sideX, sideY, noteDepth, noteHeight - slotRowClearance())));
 
         // Side Panel 2
         String side2Path = makeSidePanelNHPath(side2X, side2Y, noteWidth, noteDepth, noteHeight, toothWidth);
         svg.append("<path d='").append(side2Path).append("' class='cut' />\n");
         svg.append(String.format("<text x='%.1f' y='%.1f' class='label' text-anchor='middle'>Side Panel 2</text>\n",
                                 side2X + noteDepth / 2, side2Y - 10));
-        svg.append(engravings.render(SIDE_2, new Bounds(side2X, side2Y, noteDepth, noteHeight - SLOT_ROW_CLEARANCE)));
+        svg.append(engravings.render(SIDE_2, new Bounds(side2X, side2Y, noteDepth, noteHeight - slotRowClearance())));
 
         // Bottom Panel
         String bottomPath = makeBottomPanelNHPath(bottomX, bottomY, noteWidth, noteDepth, noteHeight, toothWidth);

@@ -34,7 +34,6 @@ public class HingeBox
     public static final String LEFT_SIDE = "left side";
     public static final List<String> ENGRAVABLE_PANELS = List.of(LID, FRONT, BACK, RIGHT_SIDE, LEFT_SIDE);
 
-    public static final double THICKNESS = Material.THICKNESS;
     public static final double DEFAULT_LID_HEIGHT = 20.0;
     public static final double PIN_RADIUS = 2.5; // radius of laser-cut wooden axle pin (5 mm diameter)
 
@@ -54,10 +53,10 @@ public class HingeBox
             if (lidHeight <= 0) lidHeight = DEFAULT_LID_HEIGHT;
             if (splitLid > depth || splitLid < 0.0) splitLid = 0.0;
 
-            double innerWidth = width - 2 * THICKNESS;
-            double innerDepth = depth - 2 * THICKNESS;
-            double innerHeight = height - THICKNESS;
-            double innerLidHeight = lidHeight - THICKNESS;
+            double innerWidth = width - 2 * Material.thickness();
+            double innerDepth = depth - 2 * Material.thickness();
+            double innerHeight = height - Material.thickness();
+            double innerLidHeight = lidHeight - Material.thickness();
 
             return new Layout(
                     width, height, depth, lidHeight, splitLid,
@@ -73,7 +72,7 @@ public class HingeBox
     public static List<double[]> teeth(double length, double toothWidth)
     {
         List<double[]> teeth = new ArrayList<>();
-        if (toothWidth <= 0.0) toothWidth = 2.0 * THICKNESS;
+        if (toothWidth <= 0.0) toothWidth = 2.0 * Material.thickness();
         int count = (int) Math.round(length / (2.0 * toothWidth));
         if (count < 2) count = 2;
 
@@ -106,8 +105,8 @@ public class HingeBox
     // goes into the wall, never past its edge.
     private static String appendMortiseHoles(double originX, double originY, double length, double holeCenterY, double toothWidth)
     {
-        double t = THICKNESS;
-        double c = Material.FIT_CLEARANCE / 2.0;
+        double t = Material.thickness();
+        double c = Material.fitClearance() / 2.0;
         boolean onTopEdge = holeCenterY < t;
         double y0 = originY + holeCenterY - t / 2.0 - (onTopEdge ? 0.0 : 2 * c);
         double y1 = originY + holeCenterY + t / 2.0 + (onTopEdge ? 2 * c : 0.0);
@@ -132,7 +131,7 @@ public class HingeBox
     // Bottom Box Front or Back Wall
     public static String makeBoxFrontBackWallPath(double x, double y, double innerWidth, double wallHeight, double toothWidth)
     {
-        double t = THICKNESS;
+        double t = Material.thickness();
         Pen pen = new Pen(x, y, innerWidth, false);
 
         pen.moveTo(0, 0);
@@ -165,7 +164,7 @@ public class HingeBox
     // Lid Front or Back Wall (inset vertical mortise slots 1 thickness inward so lid side walls tuck inside box side walls)
     public static String makeLidFrontBackWallPath(double x, double y, double width, double lidWallHeight, double toothWidth)
     {
-        double t = THICKNESS;
+        double t = Material.thickness();
         double lidPlateWidth = width - 4 * t;
         Pen pen = new Pen(x, y, width, false);
 
@@ -182,7 +181,7 @@ public class HingeBox
 
         // Left & Right vertical mortise slots (inset by 1*t, doubled width to 2*t),
         // matching the lid side walls' big end teeth, plus the fit clearance top and bottom
-        double c = Material.FIT_CLEARANCE / 2.0;
+        double c = Material.fitClearance() / 2.0;
         for (double[] tooth : lidEndTeeth(lidWallHeight, toothWidth)) 
         {
             double y0 = y + tooth[0] - c;
@@ -203,7 +202,7 @@ public class HingeBox
     // Bottom Box Side Wall (with circular pivot hole near top-back corner)
     public static String makeBoxSideWallPath(double x, double y, double depth, double wallHeight, double toothWidth, boolean mirror)
     {
-        double t = THICKNESS;
+        double t = Material.thickness();
         double r = PIN_RADIUS;
         Pen pen = new Pen(x, y, depth, mirror);
 
@@ -243,7 +242,7 @@ public class HingeBox
     // Lid Side Wall (sits inside box side wall; extends down at back with matching pivot hole & rounded swing corner)
     public static String makeLidSideWallPath(double x, double y, double depth, double lidWallHeight, double toothWidth, boolean mirror)
     {
-        double t = THICKNESS;
+        double t = Material.thickness();
         double r = PIN_RADIUS;
         double earDrop = 2 * r + 4.0;
         double localCx = depth - t - r - 2.0;
@@ -291,7 +290,7 @@ public class HingeBox
     // Bottom Plate or Lid Top Plate
     public static String makePlatePath(double x, double y, double plateWidth, double innerDepth, double toothWidth)
 {
-double t = THICKNESS;
+double t = Material.thickness();
 Pen pen = new Pen(x, y, plateWidth, false);
 pen.moveTo(0, 0);
 // TOP EDGE - outward finger teeth
@@ -331,7 +330,7 @@ return pen.close();
 // Laser-cut Wooden Hinge Axle Pin (slides sideways through Box Side Wall + Lid Side Wall pivot holes)
 public static String makeHingePinPath(double x, double y)
 {
-double t = THICKNESS;
+double t = Material.thickness();
 double shaftDiameter = PIN_RADIUS * 2.0 - 0.15;
 double headDiameter = shaftDiameter + 4.0;
 double headThickness = t;
@@ -364,7 +363,7 @@ if (width <= 0 || height <= 0 || depth <= 0 || toothWidth <= 0) {
 System.out.println("Error: All values must be positive!");
 return "";
 }
-double t = THICKNESS;
+double t = Material.thickness();
 if (width <= 4 * t + 4 || depth <= 2 * t + 4 || height <= t + 4) {
 System.out.println("Error: The box is too small for an integrated hinge box.");
 return "";

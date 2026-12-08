@@ -11,7 +11,6 @@ Isaac England - ile22a
 package jimothypackage;
 
 import java.io.BufferedWriter;
-import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -89,7 +88,7 @@ public class MainApp
             System.out.println("\n");
             if(fileName.equals("")) // if it is empty, give it a name
             {
-                fileName = "fileFinalRealV2-DoNotOverwrite(2).svg";
+                fileName = String.format("%s_%.0fx%.0fx%.0f_t%.0f", "simple_box", length, width, height, teeth);
             }
 
             saveSVG(fileName, svgContent);
@@ -123,7 +122,7 @@ public class MainApp
             System.out.println("\n");
             if(fileName.equals("")) // if it is empty, give it a name
             {
-                fileName = "fileFinalRealV2-DoNotOverwrite(2).svg";
+                fileName = "note_holder_" + style;
             }
 
             saveSVG(fileName, svgContent);
@@ -159,7 +158,7 @@ public class MainApp
             
             if(fileName.equals("")) // if it is empty, give it a name
             {
-                fileName = "fileFinalRealV2-DoNotOverwrite(2).svg";
+                fileName = String.format("%s_%.0fx%.0fx%.0f_t%.0f", "sliding_box", length, width, height, teeth);
             }
 
             saveSVG(fileName, svgContent);
@@ -199,7 +198,7 @@ public class MainApp
             System.out.println("\n");
             if(fileName.equals("")) // if it is empty, give it a name
             {
-                fileName = "fileFinalRealV2-DoNotOverwrite(2).svg";
+                fileName = String.format("%s_%.0fx%.0fx%.0f_t%.0f", "crate", length, width, height, teeth);
             }
 
             saveSVG(fileName, svgContent);
@@ -233,7 +232,7 @@ public class MainApp
 
             if(fileName.equals("")) // if it is empty, give it a name
             {
-                fileName = "fileFinalRealV2-DoNotOverwrite(2).svg";
+                fileName = String.format("%s_%.0fx%.0fx%.0f_t%.0f", "hinge", length, width, height, teeth);
             }
 
             saveSVG(fileName, svgContent);
@@ -269,7 +268,7 @@ public class MainApp
             
             if(fileName.equals("")) // if it is empty, give it a name
             {
-                fileName = "fileFinalRealV2-DoNotOverwrite(2).svg";
+                fileName = String.format("%s_%.0fx%.0fx%.0f_t%.0f", "flex_box", length, width, height, teeth);
             }
 
             saveSVG(fileName, svgContent);
@@ -343,7 +342,11 @@ public class MainApp
               isn't engraved; --strut is the wood left between holes (default %.0f mm),
               --cell is roughly how big each hole is (default %.0f mm), and --seed picks
               a different pattern (same seed = same crate).
-            The file is saved in your Downloads folder.
+            Material and output (every box):
+              --thickness MM   wood thickness, how deep every tooth is (default %.0f mm, at most %.0f)
+              --clearance MM   extra room in every slot so tabs slide in (default %.1f mm)
+              --output FILE    where to save the SVG (default: your Downloads folder)
+            Each box side must be more than 4 x the thickness and at most %.0f mm.
             Panels for --on: simple: %s
                              sliding: %s
                              crate: %s
@@ -351,12 +354,45 @@ public class MainApp
                              flex: %s
                              note: %s
             """.formatted(LatticePattern.DEFAULT_STRUT, LatticePattern.DEFAULT_CELL,
+                          Material.DEFAULT_THICKNESS, Material.MAX_THICKNESS,
+                          Material.DEFAULT_FIT_CLEARANCE, Material.MAX_BOX_SIZE,
                           String.join(", ", dashed(SimpleBox.ENGRAVABLE_PANELS)),
                           String.join(", ", dashed(SlidingBox.ENGRAVABLE_PANELS)),
                           String.join(", ", dashed(CrateBox.ENGRAVABLE_PANELS)),
                           String.join(", ", dashed(HingeBox.ENGRAVABLE_PANELS)),
                           String.join(", ", dashed(FlexBox.ENGRAVABLE_PANELS)),
                           String.join(", ", dashed(NoteHolderBox.ENGRAVABLE_PANELS)));
+
+    private static final String[] SIDE_NAMES = { "length", "width", "height" };
+
+    // removes "name value" from args and returns the value, or null if the option isn't there
+    static String takeOption(List<String> args, String name)
+    {
+        int at = args.indexOf(name);
+        if(at < 0)
+        {
+            return null;
+        }
+        if(at + 1 >= args.size() || args.get(at + 1).startsWith("--"))
+        {
+            throw new IllegalArgumentException(name + " needs a value after it");
+        }
+        String value = args.get(at + 1);
+        args.subList(at, at + 2).clear();
+        return value;
+    }
+
+    static double number(String option, String value)
+    {
+        try
+        {
+            return Double.parseDouble(value);
+        }
+        catch(NumberFormatException e)
+        {
+            throw new IllegalArgumentException(option + " needs a number after it, got: " + value);
+        }
+    }
 
     private static List<String> dashed(List<String> panels)
     {
@@ -376,6 +412,17 @@ public class MainApp
                 return;
             }
 
+            List<String> remaining = new java.util.ArrayList<>(List.of(rest));
+            String output = takeOption(remaining, "--output");
+            String thickness = takeOption(remaining, "--thickness");
+            String clearance = takeOption(remaining, "--clearance");
+            if(thickness != null || clearance != null)
+            {
+                Material.use(thickness == null ? Material.thickness() : number("--thickness", thickness),
+                             clearance == null ? Material.fitClearance() : number("--clearance", clearance));
+            }
+            rest = remaining.toArray(new String[0]);
+
             String svgContent;
             String fileName;
             CommandLine line;
@@ -385,6 +432,7 @@ public class MainApp
                 line = CommandLine.parse(rest, SimpleBox.ENGRAVABLE_PANELS);
                 if(line.help()) { System.out.println(ONE_LINE_USAGE + "\n" + CommandLine.optionsHelp(SimpleBox.ENGRAVABLE_PANELS)); return; }
                 double[] n = line.positiveNumbers("length", "width", "height", "tooth width");
+                Material.checkBoxSize(SIDE_NAMES, n[0], n[1], n[2]);
                 svgContent = generateSimpleBoxSVG(n[1], n[0], n[2], n[3], line.plan());
                 fileName = String.format("simple_box_%.0fx%.0fx%.0f_t%.0f", n[0], n[1], n[2], n[3]);
             }
@@ -409,6 +457,7 @@ public class MainApp
                 line = CommandLine.parse(rest, SlidingBox.ENGRAVABLE_PANELS);
                 if(line.help()) { System.out.println(ONE_LINE_USAGE + "\n" + CommandLine.optionsHelp(SlidingBox.ENGRAVABLE_PANELS)); return; }
                 double[] n = line.positiveNumbers("length", "width", "height", "tooth width");
+                Material.checkBoxSize(SIDE_NAMES, n[0], n[1], n[2]);
                 svgContent = generateSlidingBoxSVG(n[1], n[0], n[2], n[3], line.plan());
                 fileName = String.format("sliding_box_%.0fx%.0fx%.0f_t%.0f", n[0], n[1], n[2], n[3]);
             }
@@ -419,6 +468,7 @@ public class MainApp
                 line = CommandLine.parse(crateArgs.toArray(new String[0]), CrateBox.ENGRAVABLE_PANELS);
                 if(line.help()) { System.out.println(ONE_LINE_USAGE + "\n" + CommandLine.optionsHelp(CrateBox.ENGRAVABLE_PANELS)); return; }
                 double[] n = line.positiveNumbers("length", "width", "height", "tooth width");
+                Material.checkBoxSize(SIDE_NAMES, n[0], n[1], n[2]);
                 svgContent = generateCrateSVG(n[1], n[0], n[2], n[3], line.plan(), pattern);
                 fileName = String.format("crate_%.0fx%.0fx%.0f_t%.0f", n[0], n[1], n[2], n[3]) + (pattern == null ? "" : "_lattice");
                 if(pattern != null) System.out.println("Walls: " + pattern.describe());
@@ -428,6 +478,7 @@ public class MainApp
                 line = CommandLine.parse(rest, HingeBox.ENGRAVABLE_PANELS);
                 if(line.help()) { System.out.println(ONE_LINE_USAGE + "\n" + CommandLine.optionsHelp(HingeBox.ENGRAVABLE_PANELS)); return; }
                 double[] n = line.positiveNumbers("length", "width", "height", "tooth width");
+                Material.checkBoxSize(SIDE_NAMES, n[0], n[1], n[2]);
                 svgContent = generateHingeBoxSVG(n[1], n[0], n[2], n[3], line.plan());
                 fileName = String.format("hinge_%.0fx%.0fx%.0f_t%.0f", n[0], n[1], n[2], n[3]);
             }
@@ -436,6 +487,7 @@ public class MainApp
                 line = CommandLine.parse(rest, FlexBox.ENGRAVABLE_PANELS);
                 if(line.help()) { System.out.println(ONE_LINE_USAGE + "\n" + CommandLine.optionsHelp(FlexBox.ENGRAVABLE_PANELS)); return; }
                 double[] n = line.positiveNumbers("length", "width", "height", "tooth width");
+                Material.checkBoxSize(SIDE_NAMES, n[0], n[1], n[2]);
                 svgContent = generateFlexBoxSVG(n[1], n[0], n[2], n[3], line.plan());
                 fileName = String.format("flex_box_%.0fx%.0fx%.0f_t%.0f", n[0], n[1], n[2], n[3]);
             }
@@ -444,6 +496,10 @@ public class MainApp
                 throw new IllegalArgumentException("unknown box type: " + args[0] + " (use simple, sliding, crate, hinge, flex or note)");
             }
 
+            if(output != null)
+            {
+                fileName = output;
+            }
             saveSVG(fileName, svgContent);
             showResult(svgContent, line.plan(), line.preview());
         }
@@ -472,6 +528,21 @@ public class MainApp
         }
     }
 
+    // a bare file name goes to the Downloads folder; a path with a folder in it is used as given ("~/" is the home folder)
+    static String resolveOutputPath(String filePath)
+    {
+        String home = System.getProperty("user.home");
+        if(filePath.startsWith("~/"))
+        {
+            return home + filePath.substring(1);
+        }
+        if(filePath.contains("/") || filePath.contains("\\"))
+        {
+            return filePath;
+        }
+        return home + "/Downloads/" + filePath; // forward slashes work on Mac, Linux and Windows
+    }
+
     private static void saveSVG(String filePath, String svgContent) 
     {
         if (!filePath.toLowerCase().endsWith(".svg")) // if it doesn't end in .svg, make it do so
@@ -479,7 +550,7 @@ public class MainApp
             filePath = filePath + ".svg";
         }
 
-        filePath = System.getProperty("user.home") + "/Downloads/" + filePath; // get the absolute path of the item and send it to "Downloads" - make sure it is forward slashes (/), Windows will translate but Mac doesnt and it uses forward
+        filePath = resolveOutputPath(filePath);
 
         File file = new File(filePath);
         File parentDir = file.getParentFile();

@@ -44,7 +44,7 @@ public class SlidingBoxTest {
     @Test
     public void innerDrawerSizedFromOuterBox() {
         String out = svg(W, D, H, "");
-        double t = Material.THICKNESS;
+        double t = Material.thickness();
 
         assertTrue(out.contains("Outer: 100 × 80 × 60 mm"));
         assertTrue(out, out.contains(String.format("Inner: %.0f × %.0f × %.0f mm", 100 - 2 * t, 80 - t, 60 - t)));

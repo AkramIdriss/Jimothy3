@@ -18,7 +18,7 @@ import org.junit.Test;
 
 public class HingeBoxFitTest {
 
-    private static final double T = Material.THICKNESS;
+    private static final double T = Material.thickness();
 
     /**
      * The lid walls are short (20 mm lid - T), so their end joint is one big tooth over the
@@ -42,13 +42,13 @@ public class HingeBoxFitTest {
 
     /**
      * The lid side's end tooth and the lid front's slot line up, and the slot is
-     * Material.FIT_CLEARANCE taller than the tooth so it slides in.
+     * Material.fitClearance() taller than the tooth so it slides in.
      */
     @Test
     public void lidFrontSlotFitsTheLidSideTooth() {
         double h = HingeBox.DEFAULT_LID_HEIGHT - T;
         double[] tooth = HingeBox.lidEndTeeth(h, 5).get(0);
-        double c = Material.FIT_CLEARANCE / 2;
+        double c = Material.fitClearance() / 2;
 
         String side = HingeBox.makeLidSideWallPath(0, 0, 100, h, 5, false);
         String front = HingeBox.makeLidFrontBackWallPath(0, 0, 120, h, 5);

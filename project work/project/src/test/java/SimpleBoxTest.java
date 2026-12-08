@@ -138,7 +138,7 @@ public class SimpleBoxTest {
         return out;
     }
 
-    private static final double T = Material.THICKNESS;
+    private static final double T = Material.thickness();
 
     /** "H 94.000 " for 94: a horizontal move in a path. */
     private static String h(double x) { return String.format("H %.3f ", x); }
