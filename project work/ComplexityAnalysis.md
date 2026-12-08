@@ -31,7 +31,7 @@ A higher number means the function has more paths to understand and more cases t
 
 ## How We Measured It
 
-We used [Lizard](https://github.com/terryyin/lizard), a free code complexity analyzer. From `project work/project`:
+We used [Lizard](https://github.com/terryyin/lizard), a free code complexity analyzer. From `project work/26F-SE1-Project`:
 
 ```bash
 pip install lizard
