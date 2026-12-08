@@ -1,86 +1,10 @@
-<!--
+ <!--
 
 Estimates.md general estimates on how long things will take.
 
 Sarah Rawls - smr23a Akram Idriss - ami22a Isaac England - ile22a
 
 -->
-# Estimates
-
-Each estimate is in calendar time, with the hours of work it stands for. We count **1 week ≈ 6 hours** and **1 day ≈ 1 hour** of team work. "Done" dates come from the git history.
-
-## UI Removal
-1 week (about 6 hours)
-
-- **Status:** Done 2026-11-10 (Sarah). The JavaFX window was replaced by a terminal menu and one-line commands.
-
-
-## Bugfix - Width of Tooth Insert on Based Box
-2 days (about 2 hours)
-
-- **Status:** Done 2026-12-06 (Sarah, inserts made bigger) and 2026-12-07 (Isaac, corners fixed so all panels fit).
-
-
-## Properly Identify Which Part of the Box goes Where
-2 weeks (about 12 hours)
-
-- **Status:** Done. Every panel of every box is labeled in the SVG (Front, Side (Left), Lid, ...).
-
-
-## Remove Space between Boxes
-1 week (about 6 hours)
-
-- **Status:** Open. Panels are still laid out with a gap between them.
-
-
-## Fit the SVG to the Laser Cutter's Max Size
-3 days (about 3 hours)
-
-- **Status:** Partly done 2026-12-07. Every SVG is sized in mm, and box sides over 1000 mm are refused. The sheet is not yet split to fit a smaller bed.
-
-
-## Terminal Preview of the Box
-3 days (about 3 hours)
-
-- **Status:** Done 2026-11-09 (Akram).
-
-
-## Lower Complexity of the Panel Functions
-1 week (about 6 hours)
-
-- **Status:** Open. Measured on 2026-12-07; see [ComplexityAnalysis.md](ComplexityAnalysis.md).
-
-
-## Engraving (text, fonts, logos, pictures) and One-Line Commands
-2 weeks (about 12 hours)
-
-- **Status:** Done 2026-11-09 (Akram); works on every panel of every box since 2026-12-06.
-
-
-## Crate
-2 weeks (about 12 hours)
-
-- **Status:** Done. First version 2026-11-30, hidden floor, feet and lattice 2026-12-06, fit fixes 2026-12-07 (Akram).
-
-
-## Flex Box
-1 week (about 6 hours)
-
-- **Status:** Done 2026-12-04 (Isaac).
-
-
-## Hinge Box
-1 week (about 6 hours)
-
-- **Status:** Done 2026-12-05 (Sarah); fit fixes 2026-12-07.
-
-
-## Shared Material Thickness and Command-Line Options
-3 days (about 3 hours)
-
-- **Status:** Done 2026-12-07 (Akram). One 6 mm thickness for every box, plus `--thickness`, `--clearance` and `--output`.
-
-
 # Sprint Plan
 
 Two-week sprints over the 16-week project, from the first commit to the December hand-in.
@@ -94,3 +18,40 @@ Two-week sprints over the 16-week project, from the first commit to the December
 | 5 | Nov 16 – Nov 29 | Clean up | Documentation updated, duplicate Chapter 9 removed, PR #6 merged |
 | 6 | Nov 30 – Dec 13 | Finish every box | Crate, flex box and hinge box; engraving on every panel; shared 6 mm material and slot clearance; SVGs in mm; `--thickness`, `--clearance`, `--output`; docs and Javadoc |
 
+# Estimates
+Point estimates of how much effort different portions of a project will take
+
+## To Do
+
+- Everything is finished! This project is complete.
+
+
+## In Progress
+
+- Everything is finished! This project is complete.
+
+
+## Completed Tasks
+- width of tooth insert of existing boxes - 1
+- Inception deck - 1
+- Rename all files - 1
+- UI removal (new command line usage) - 3
+- Engraving - 5
+- Terminal Preview of boxes - 1
+- Flow charts - 1
+- Acceptance criteria - 1
+- Flex box - 5
+- Hinge box - 5
+- Crate box - 5
+- Analysis documentation - 1
+- change thickness to match thickness of board - 3
+
+
+## What Does This Mean?
+To better utilize estimation tools, to-do items are assigned points instead of times, because that is a better estimation of what can be done rather than time which would likely be longer than expected anyway.
+
+
+### Point Assignments
+- 5 - major project, this will take a significant amount of time.
+- 3 - medium-sized project, this will take some amount of time, but not so much that all time in an iteration must deal with it.
+- 1 - small project or bug fixes, this is likely done in between larger projects as a small breather.
