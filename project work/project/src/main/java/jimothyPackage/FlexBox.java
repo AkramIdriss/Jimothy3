@@ -16,6 +16,10 @@ import java.util.List;
 import engraving.Bounds;
 import engraving.EngravingPlan;
 
+/**
+ * Makes a box with rounded corners: two side panels and one long wall strip whose rows of short
+ * cuts (a living hinge) let it bend around them, like the FlexBox on boxes.py.
+ */
 public class FlexBox
 {
     // panels that can be engraved (names used by the engraving menu and --on)

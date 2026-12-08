@@ -28,6 +28,11 @@ import java.util.Random;
 
 import engraving.Bounds;
 
+/**
+ * A random lattice of rounded holes (a Voronoi pattern) for cutting into a crate wall. The same
+ * strut, cell size and seed always give the same pattern; see the comment at the top of this file
+ * for how the holes are made.
+ */
 public final class LatticePattern
 {
     public static final double DEFAULT_STRUT = 6.0; // mm of wood between holes (2x the 3 mm material)

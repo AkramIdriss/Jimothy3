@@ -28,7 +28,12 @@ import engraving.EngravingPlan;
 import engraving.Prompter;
 import engraving.SvgAsciiPreview;
 
-
+/**
+ * Runs the box generator from the terminal. With no arguments it asks questions (box type, sizes,
+ * engravings, file name); with arguments it builds the box from one line, for example
+ * {@code simple 100 80 60 5 --text "Sarah's|Recipes"}. The SVG is saved to Downloads, or to
+ * {@code --output}, and a preview is drawn in the terminal.
+ */
 public class MainApp
 {
     public static void main(String[] args)

@@ -15,6 +15,11 @@ import java.util.List;
 import engraving.Bounds;
 import engraving.EngravingPlan;
 
+/**
+ * Makes a sliding box: an outer box with an open end and an inner drawer that slides into it.
+ * The drawer is sized from the outer box and the material thickness, and its right side has a
+ * half-circle handle. Both boxes' sizes are written on the SVG.
+ */
 public class SlidingBox 
 {
     // panels that can be engraved (names used by the engraving menu and --on)
@@ -1026,11 +1031,5 @@ for (int i = 0; i < totalSegmentsHorizontal; i++) {
         
         svg.append("</svg>");
         return svg.toString();
-    }
-
-	// ========== MAIN METHOD ==========
-    public static void main(String[] args) 
-    {
-        
     }
 }

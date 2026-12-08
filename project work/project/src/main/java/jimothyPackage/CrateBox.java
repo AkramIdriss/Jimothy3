@@ -20,6 +20,11 @@ import java.util.List;
 import engraving.Bounds;
 import engraving.EngravingPlan;
 
+/**
+ * Makes an open-top crate like the Boxes.py crate: four walls with a handle hole, a hidden floor
+ * whose tabs push through slots in the walls, and, on crates 100 mm or taller, feet and a raised,
+ * curved top. Walls can also get a lattice of holes ({@link LatticePattern}).
+ */
 public class CrateBox
 {
     // panels that can be engraved (names used by the engraving menu and --on)

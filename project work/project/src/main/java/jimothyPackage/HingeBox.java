@@ -67,7 +67,7 @@ public class HingeBox
     }
 
     /**
-     * Interior finger-joint slots/teeth along an edge (always leaves solid corners at start & end).
+     * Interior finger-joint slots/teeth along an edge (always leaves solid corners at start and end).
      */
     public static List<double[]> teeth(double length, double toothWidth)
     {

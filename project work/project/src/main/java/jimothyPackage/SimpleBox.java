@@ -15,6 +15,11 @@ import java.util.List;
 import engraving.Bounds;
 import engraving.EngravingPlan;
 
+/**
+ * Makes a simple (based) box: six finger-jointed panels (front, back, two sides, top and bottom)
+ * laid out on one laser-ready SVG sheet. The sides, top and bottom sit inside the front and back,
+ * and every tooth is as deep as the material is thick ({@link Material#thickness()}).
+ */
 public class SimpleBox
 {
     // panels that can be engraved (names used by the engraving menu and --on)
@@ -681,12 +686,5 @@ public class SimpleBox
 
         svg.append("</svg>");
         return svg.toString();
-    }
-
-
-
-    public static void main(String[] args) 
-    {
-
     }
 }

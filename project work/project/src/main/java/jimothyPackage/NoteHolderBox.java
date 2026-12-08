@@ -550,10 +550,4 @@ public class NoteHolderBox
         svg.append("</svg>");
         return svg.toString();
     }
-    
-    // main
-    public static void main(String[] args) 
-    {
-        
-    }
 }
