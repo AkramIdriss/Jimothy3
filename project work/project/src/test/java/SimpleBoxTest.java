@@ -60,26 +60,82 @@ public class SimpleBoxTest {
         assertEquals(0, SvgAssert.countEngravings(blank));
     }
 
-        /**
-     * Front and side panels mate at the corners, so their vertical edges
-     * must be opposites: the front panel's teeth cut one material thickness
-     * (T = 6 mm) INTO the panel (x = 100 - T and x = T on a 100 mm panel),
-     * while the side panel's teeth stick T OUT past it (x = 100 + T and x = -T).
+    /**
+     * Front and side panels mate at the corners and must not both claim them.
+     * Both are given their OUTER size and stay inside it (x = 0 .. 100), but
+     * they are opposites: the front's body is full width, so it starts at the
+     * corner (x = 0) and its teeth cut T INTO it; the side's body is 100 - 2T,
+     * so it starts at x = T and its teeth stick OUT to x = 0 and x = 100.
      */
     @Test
     public void frontAndSidePanelsHaveOppositeVerticalTeeth() {
         String front = SimpleBox.makeFrontPanelPath(0, 0, 100, 60, 5);
         String side  = SimpleBox.makeSidePanelPath(0, 0, 100, 60, 5);
 
-        assertTrue(front.contains(h(100 - T)));
-        assertTrue(front.contains(h(T)));
-        assertFalse(front.contains(h(100 + T)));
-        assertFalse(front.contains(h(-T)));
+        assertTrue(front.startsWith("M 0.000 0.000 "));
+        assertTrue(side.startsWith(String.format("M %.3f 0.000 ", T)));
 
-        assertTrue(side.contains(h(100 + T)));
-        assertTrue(side.contains(h(-T)));
-        assertFalse(side.contains(h(100 - T)));
-        assertFalse(side.contains(h(T)));
+        double[] frontX = xRange(front);
+        double[] sideX  = xRange(side);
+        assertEquals(0.0, frontX[0], 1e-9);
+        assertEquals(100.0, frontX[1], 1e-9);
+        assertEquals("side teeth reach the outer edge, no further", 0.0, sideX[0], 1e-9);
+        assertEquals("side teeth reach the outer edge, no further", 100.0, sideX[1], 1e-9);
+    }
+
+    /**
+     * The joints have to line up, not just the outlines. For a 100 x 80 box
+     * with 5 mm teeth, the slots along the front's top edge must sit at the
+     * same x as the top panel's teeth along its top edge, and the slots along
+     * the side's top edge at the same positions as the top panel's teeth along
+     * its right edge (both measured from the box's outer corner).
+     */
+    @Test
+    public void topPanelTeethLineUpWithFrontAndSideSlots() {
+        String front = SimpleBox.makeFrontPanelPath(0, 0, 100, 60, 5);
+        String side  = SimpleBox.makeSidePanelPath(0, 0, 80, 60, 5);
+        String top   = SimpleBox.makeTopPanelPath(0, 0, 100, 80, 5);
+
+        // front's top edge: H moves until it reaches the far corner
+        java.util.List<Double> frontSlots = movesUntil(front, 'H', 100.0);
+        frontSlots.remove(frontSlots.size() - 1);
+        // top's top edge: H moves until it reaches the body's far edge
+        java.util.List<Double> topTeeth = movesUntil(top, 'H', 100.0 - T);
+        topTeeth.remove(topTeeth.size() - 1);
+        assertEquals(frontSlots, topTeeth);
+
+        // side's top edge: H moves until it reaches its body's far edge
+        java.util.List<Double> sideSlots = movesUntil(side, 'H', 80.0 - T);
+        sideSlots.remove(sideSlots.size() - 1);
+        // top's right edge: the V moves after the top edge, up to the body's bottom edge
+        String rightEdge = top.substring(top.indexOf(String.format("H %.3f V", 100.0 - T)));
+        java.util.List<Double> topRight = movesUntil(rightEdge, 'V', 80.0 - T);
+        topRight.remove(topRight.size() - 1);
+        assertEquals(sideSlots, topRight);
+    }
+
+    /** min and max x of every M/H move in a path */
+    private static double[] xRange(String path) {
+        double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("[MH] (-?[\\d.]+)").matcher(path);
+        while (m.find()) {
+            double v = Double.parseDouble(m.group(1));
+            lo = Math.min(lo, v);
+            hi = Math.max(hi, v);
+        }
+        return new double[] { lo, hi };
+    }
+
+    /** values of each `cmd` move, in order, up to and including the first one equal to stop */
+    private static java.util.List<Double> movesUntil(String path, char cmd, double stop) {
+        java.util.List<Double> out = new java.util.ArrayList<>();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(cmd + " (-?[\\d.]+)").matcher(path);
+        while (m.find()) {
+            double v = Double.parseDouble(m.group(1));
+            out.add(v);
+            if (Math.abs(v - stop) < 1e-6) break;
+        }
+        return out;
     }
 
     private static final double T = Material.THICKNESS;
@@ -94,10 +150,11 @@ public class SimpleBoxTest {
 
     /**
      * The bottom panel is a plain rectangle with a 6 mm brim on every side,
-     * plus one closed slot per tooth. For 100 x 80 with 5 mm teeth:
-     *   width  edges: (100 - 20) / 10 = 8 slots each
-     *   depth  edges: ( 80 - 20) / 10 = 6 slots each
-     * so 8 + 6 + 8 + 6 = 28 slots, each closed with its own Z.
+     * plus one closed slot per tooth. Slots start at the walls' inside faces,
+     * so each end keeps a 2 * toothWidth + T corner. For 100 x 80 with 5 mm teeth:
+     *   width  edges: (100 - 32) / 10 = 6.8, rounded to 7 slots each
+     *   depth  edges: ( 80 - 32) / 10 = 4.8, rounded to 5 slots each
+     * so 7 + 5 + 7 + 5 = 24 slots, each closed with its own Z.
      */
     @Test
     public void bottomPanelHasBrimAndOneSlotPerTooth() {
@@ -107,40 +164,44 @@ public class SimpleBoxTest {
                 "M 4.000 4.000 H 116.000 V 96.000 H 4.000 V 4.000 "));
 
         int slots = bottom.split("Z", -1).length - 1;
-        assertEquals("One slot per tooth on all four edges", 28, slots);
+        assertEquals("One slot per tooth on all four edges", 24, slots);
     }
 
     /**
-     * The top panel's teeth all point outward by one material thickness, and
-     * opposite edges must match. For 100 x 80 with 5 mm teeth that is 8 teeth
-     * on the top and bottom edges (y = -T and y = 80 + T) and 6 on the left
-     * and right edges (x = -T and x = 100 + T).
+     * The top panel's teeth all point outward by one material thickness from
+     * a (width - 2T) x (depth - 2T) body, reaching exactly the outer size it was
+     * given. For 112 x 92 (a 100 x 80 body) with 5 mm teeth that is 8 teeth on
+     * the top and bottom edges (y = 0 and y = 92) and 6 on the left and right
+     * edges (x = 0 and x = 112).
      */
     @Test
     public void topPanelTeethProjectOutwardOnAllFourEdges() {
-        String top = SimpleBox.makeTopPanelPath(0, 0, 100, 80, 5);
+        String top = SimpleBox.makeTopPanelPath(0, 0, 112, 92, 5);
 
-        assertEquals(8, count(top, v(-T)));
-        assertEquals(8, count(top, v(80 + T)));
-        assertEquals(6, count(top, h(100 + T)));
-        assertEquals(6, count(top, h(-T)));
+        assertTrue(top.startsWith(String.format("M %.3f %.3f ", T, T)));
+        assertEquals(8, count(top, v(0)));
+        assertEquals(8, count(top, v(92)));
+        assertEquals(6, count(top, h(112)));
+        assertEquals(6, count(top, h(0)));
+        assertFalse("nothing sticks out past the outer size", top.contains(v(-T)) || top.contains(h(112 + T)));
         assertTrue(top.endsWith("Z"));
     }
 
     /**
-     * Tooth count follows toothWidth: each edge keeps a 2 * toothWidth corner
-     * at both ends and fits round(remaining / (2 * toothWidth)) teeth in
-     * between. For 100 x 80 with 10 mm teeth that is (100 - 40) / 20 = 3
-     * teeth on the width edges and (80 - 40) / 20 = 2 on the depth edges.
+     * Tooth count follows toothWidth: each edge of the body keeps a
+     * 2 * toothWidth corner at both ends and fits round(remaining / (2 * toothWidth))
+     * teeth in between. For 112 x 92 (a 100 x 80 body) with 10 mm teeth that is
+     * (100 - 40) / 20 = 3 teeth on the width edges and (80 - 40) / 20 = 2 on the
+     * depth edges.
      */
     @Test
     public void toothCountFollowsToothWidth() {
-        String top = SimpleBox.makeTopPanelPath(0, 0, 100, 80, 10);
+        String top = SimpleBox.makeTopPanelPath(0, 0, 112, 92, 10);
 
-        assertEquals(3, count(top, v(-T)));
-        assertEquals(3, count(top, v(80 + T)));
-        assertEquals(2, count(top, h(100 + T)));
-        assertEquals(2, count(top, h(-T)));
+        assertEquals(3, count(top, v(0)));
+        assertEquals(3, count(top, v(92)));
+        assertEquals(2, count(top, h(112)));
+        assertEquals(2, count(top, h(0)));
     }
 
     /**

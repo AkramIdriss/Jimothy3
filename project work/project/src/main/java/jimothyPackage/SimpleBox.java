@@ -36,29 +36,34 @@ public class SimpleBox
         if (height <= 0.0) height = 1.0;
         
         double corner = toothWidth * 2;
-        double topLeftCorner = corner;
-        double topRightCorner = corner;
-        double bottomRightCorner = corner;
-        double bottomLeftCorner = corner;
-        
+        // the top/bottom edges run the full box width, but the outer T at each end is the side
+        // panel's thickness, so their joints start one thickness further in (matching the top,
+        // bottom and side panels, whose own corners start at the inside face of the walls)
+        double topLeftCorner = corner + thickness;
+        double topRightCorner = corner + thickness;
+        double bottomRightCorner = corner + thickness;
+        double bottomLeftCorner = corner + thickness;
+        double sideTopCorner = corner;        // along the left/right edges (must match the side panel)
+        double sideBottomCorner = corner;
+
         StringBuilder path = new StringBuilder();
         path.append(String.format("M %.3f %.3f ", x, y));
-        
+
         // TOP EDGE - FEMALE
         double remainingWidth = width - topLeftCorner - topRightCorner;
         if (remainingWidth < toothWidth) remainingWidth = Math.max(remainingWidth, toothWidth);
-        
+
         int numTeethHorizontal = (int) Math.round(remainingWidth / (2.0 * toothWidth));
         if (numTeethHorizontal < 1) numTeethHorizontal = 1;
         int totalSegmentsHorizontal = 2 * numTeethHorizontal - 1;
         double segmentWidth = remainingWidth / totalSegmentsHorizontal;
-        
+
         boolean isHoleIn = true;
         double currentX = x;
-        
+
         path.append(String.format("H %.3f ", currentX + topLeftCorner));
         currentX += topLeftCorner;
-        
+
         for (int i = 0; i < totalSegmentsHorizontal; i++) {
             if (isHoleIn) {
                 path.append(String.format("V %.3f ", y + toothDepth));
@@ -70,16 +75,16 @@ public class SimpleBox
             currentX += segmentWidth;
             isHoleIn = !isHoleIn;
         }
-        
+
         path.append(String.format("H %.3f ", x + width));
-        
+
         // RIGHT EDGE - MALE
         double rightEdgeX = x + width;
-        double rightEdgeY = y + topRightCorner;
+        double rightEdgeY = y + sideTopCorner;
         path.append(String.format("H %.3f ", rightEdgeX));
         path.append(String.format("V %.3f ", rightEdgeY));
-        
-        double remainingHeight = height - topRightCorner - bottomRightCorner;
+
+        double remainingHeight = height - sideTopCorner - sideBottomCorner;
         int numTeethVertical = (int) Math.round(remainingHeight / (2.0 * toothWidth));
         if (numTeethVertical < 1) numTeethVertical = 1;
         int totalSegmentsVertical = 2 * numTeethVertical - 1;
@@ -131,11 +136,11 @@ public class SimpleBox
         
         // LEFT EDGE - MALE
         double leftEdgeX = x;
-        double leftEdgeY = y + height - bottomLeftCorner;
+        double leftEdgeY = y + height - sideBottomCorner;
         path.append(String.format("H %.3f ", leftEdgeX));
         path.append(String.format("V %.3f ", leftEdgeY));
-        
-        remainingHeight = height - topLeftCorner - bottomLeftCorner;
+
+        remainingHeight = height - sideTopCorner - sideBottomCorner;
         numTeethVertical = (int) Math.round(remainingHeight / (2.0 * toothWidth));
         if (numTeethVertical < 1) numTeethVertical = 1;
         totalSegmentsVertical = 2 * numTeethVertical - 1;
@@ -161,24 +166,36 @@ public class SimpleBox
     }
     
     // side panel
-    public static String makeSidePanelPath(double x, double y, double width, double height, double toothWidth) 
+    // width is the panel's OUTER size (the box depth), teeth included. The front and back span the
+    // full box width, so at each corner the side's teeth sit inside the front/back's thickness: the
+    // body is width - 2T, starting T in from x, and the vertical-edge teeth reach back out to x and x + width.
+    // Its top/bottom edge corners are measured from the body (the inside face of the front/back), which
+    // is where the front/back and bottom slots start too.
+    public static String makeSidePanelPath(double x, double y, double width, double height, double toothWidth)
     {
         double thickness = Material.THICKNESS;
         double toothDepth = thickness;
-        
+
         if (toothWidth <= 0.0) toothWidth = 2.0;
         if (width <= 0.0) width = 1.0;
         if (height <= 0.0) height = 1.0;
-        
+
+        // outer size -> body
+        x += thickness;
+        width -= 2 * thickness;
+        if (width <= 0.0) width = 1.0;
+
         double corner = toothWidth * 2;
-        double topLeftCorner = corner;
+        double topLeftCorner = corner;        // along the top/bottom edges
         double topRightCorner = corner;
         double bottomRightCorner = corner;
         double bottomLeftCorner = corner;
-        
+        double sideTopCorner = corner;        // along the left/right edges (must match the front panel)
+        double sideBottomCorner = corner;
+
         StringBuilder path = new StringBuilder();
         path.append(String.format("M %.3f %.3f ", x, y));
-        
+
         // TOP EDGE - FEMALE
         double remainingWidth = width - topLeftCorner - topRightCorner;
         if (remainingWidth < toothWidth) remainingWidth = Math.max(remainingWidth, toothWidth);
@@ -210,11 +227,11 @@ public class SimpleBox
         
         // RIGHT EDGE - FEMALE (INVERTED from front panel)
         double rightEdgeX = x + width;
-        double rightEdgeY = y + topRightCorner;
+        double rightEdgeY = y + sideTopCorner;
         path.append(String.format("H %.3f ", rightEdgeX));
         path.append(String.format("V %.3f ", rightEdgeY));
-        
-        double remainingHeight = height - topRightCorner - bottomRightCorner;
+
+        double remainingHeight = height - sideTopCorner - sideBottomCorner;
         int numTeethVertical = (int) Math.round(remainingHeight / (2.0 * toothWidth));
         if (numTeethVertical < 1) numTeethVertical = 1;
         int totalSegmentsVertical = 2 * numTeethVertical - 1;
@@ -266,11 +283,11 @@ public class SimpleBox
         
         // LEFT EDGE - FEMALE (INVERTED from front panel)
         double leftEdgeX = x;
-        double leftEdgeY = y + height - bottomLeftCorner;
+        double leftEdgeY = y + height - sideBottomCorner;
         path.append(String.format("H %.3f ", leftEdgeX));
         path.append(String.format("V %.3f ", leftEdgeY));
-        
-        remainingHeight = height - topLeftCorner - bottomLeftCorner;
+
+        remainingHeight = height - sideTopCorner - sideBottomCorner;
         numTeethVertical = (int) Math.round(remainingHeight / (2.0 * toothWidth));
         if (numTeethVertical < 1) numTeethVertical = 1;
         totalSegmentsVertical = 2 * numTeethVertical - 1;
@@ -301,14 +318,15 @@ public class SimpleBox
         double thickness = Material.THICKNESS;
         double toothDepth = thickness;
         double brim = 6.0;
-        final double edgeInset = 2.0;
         
         if (toothWidth <= 0.0) toothWidth = 2.0;
         if (width <= 0.0) width = 1.0;
         if (depth <= 0.0) depth = 1.0;
-        
-        double corner = toothWidth * 2;
-        
+
+        // slots start one thickness further in than the joint corner, at the walls' inside faces,
+        // to match the tabs on the front/back and side panels
+        double corner = toothWidth * 2 + thickness;
+
         double topLeftCorner = corner;
         double topRightCorner = corner;
         double bottomRightCorner = corner;
@@ -352,7 +370,7 @@ public class SimpleBox
         path.append(String.format("V %.3f ", oy));
         
         // TOP EDGE HOLES (matches front panel bottom edge)
-        double holeY = y + edgeInset;
+        double holeY = y;     // the walls' outer faces are flush with the box's edge; the brim is outside it
         double holeX = x + topLeftCorner;
         boolean isHole = true;
         
@@ -369,7 +387,7 @@ public class SimpleBox
         }
         
         // RIGHT EDGE HOLES (matches side panel bottom edge)
-        holeX = x + width - edgeInset;
+        holeX = x + width;
         holeY = y + rightTopCorner;
         isHole = true;
         
@@ -386,7 +404,7 @@ public class SimpleBox
         }
         
         // BOTTOM EDGE HOLES
-        holeY = y + depth - edgeInset;
+        holeY = y + depth;
         holeX = x + width - bottomRightCorner;
         isHole = true;
         
@@ -403,7 +421,7 @@ public class SimpleBox
         }
         
         // LEFT EDGE HOLES
-        holeX = x + edgeInset;
+        holeX = x;
         holeY = y + depth - leftBottomCorner;
         isHole = true;
         
@@ -423,16 +441,28 @@ public class SimpleBox
     }
 
     // top panel
-    public static String makeTopPanelPath(double x, double y, double width, double depth, double toothWidth) 
+    // width and depth are the panel's OUTER size (the box's width and depth), teeth included. The top sits
+    // inside the four walls, so its body is (width - 2T) x (depth - 2T), starting T in from (x, y), and its
+    // teeth reach back out into the walls' thickness. Its corners are measured from the body (the inside
+    // face of the walls), which is where the front/back and side slots start too.
+    public static String makeTopPanelPath(double x, double y, double width, double depth, double toothWidth)
     {
         double toothDepth = Material.THICKNESS;
-        
+
         if (toothWidth <= 0.0) toothWidth = 2.0;
         if (width <= 0.0) width = 1.0;
         if (depth <= 0.0) depth = 1.0;
-        
+
+        // outer size -> body
+        x += toothDepth;
+        y += toothDepth;
+        width -= 2 * toothDepth;
+        depth -= 2 * toothDepth;
+        if (width <= 0.0) width = 1.0;
+        if (depth <= 0.0) depth = 1.0;
+
         double corner = toothWidth * 2;
-        
+
         double topLeftCorner = corner;      
         double topRightCorner = corner;     
         double rightTopCorner = corner;      
@@ -562,6 +592,13 @@ public class SimpleBox
             return "";
         }
 
+        double thickness = Material.THICKNESS;
+        if (width <= 2 * thickness || depth <= 2 * thickness)
+        {
+            System.out.println("Error: Width and depth must be more than twice the material thickness!");
+            return "";
+        }
+
         StringBuilder svg = new StringBuilder();
         
         double padding = 50;
@@ -613,17 +650,17 @@ public class SimpleBox
                                 frontX + width/2, frontY - 10));
         svg.append(engravings.render(FRONT, new Bounds(frontX, frontY, width, height)));
 
-        // Side (right)
+        // Side (right) - engraving goes on the body, not over the corner teeth
         svg.append("<path d='").append(makeSidePanelPath(sideX, sideY, depth, height, toothWidth)).append("' class='cut' />\n");
         svg.append(String.format("<text x='%.1f' y='%.1f' class='label' text-anchor='middle'>Side (Right)</text>\n",
                                 sideX + depth/2, sideY - 10));
-        svg.append(engravings.render(RIGHT_SIDE, new Bounds(sideX, sideY, depth, height)));
+        svg.append(engravings.render(RIGHT_SIDE, new Bounds(sideX + thickness, sideY, depth - 2 * thickness, height)));
 
         // Side (left)
         svg.append("<path d='").append(makeSidePanelPath(side2X, side2Y, depth, height, toothWidth)).append("' class='cut' />\n");
         svg.append(String.format("<text x='%.1f' y='%.1f' class='label' text-anchor='middle'>Side (Left)</text>\n",
                                 side2X + depth/2, side2Y - 10));
-        svg.append(engravings.render(LEFT_SIDE, new Bounds(side2X, side2Y, depth, height)));
+        svg.append(engravings.render(LEFT_SIDE, new Bounds(side2X + thickness, side2Y, depth - 2 * thickness, height)));
 
         // Bottom
         svg.append("<path d='").append(makeBottomPanelPath(bottomX, bottomY, width, depth, toothWidth)).append("' class='cut' />\n");
@@ -634,7 +671,7 @@ public class SimpleBox
         svg.append("<path d='").append(makeTopPanelPath(topX, topY, width, depth, toothWidth)).append("' class='cut' />\n");
         svg.append(String.format("<text x='%.1f' y='%.1f' class='label' text-anchor='middle'>Top</text>\n",
                                 topX + width/2, topY - 10));
-        svg.append(engravings.render(TOP, new Bounds(topX, topY, width, depth)));
+        svg.append(engravings.render(TOP, new Bounds(topX + thickness, topY + thickness, width - 2 * thickness, depth - 2 * thickness)));
 
         // Back
         svg.append("<path d='").append(makeFrontPanelPath(backX, backY, width, height, toothWidth)).append("' class='cut' />\n");
