@@ -66,7 +66,7 @@ box.SVG
 
 This will take 16 weeks, ending in December. It likely will have no updates following that.
 
-Simple, Sliding, Note Holder... and soon Crate, Hinge, and Flex.
+Simple, Sliding, Note Holder, Crate, Hinge, and Flex.
 
 
 

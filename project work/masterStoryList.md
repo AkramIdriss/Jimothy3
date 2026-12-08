@@ -10,17 +10,17 @@ Sarah Rawls - smr23a Akram Idriss - ami22a Isaac England - ile22a
 ## "C" Material
 
 ### Design Crate
-- 
+- Open-top crate with a handle hole in every wall and a floor that slides into slots in the walls; tall crates get feet and a raised, curved top. Optional lattice of rounded holes in the walls (`--lattice`).
 - **
 
 ## "B" Material
 
 ### Hinge Box
-- 
+- Box whose lid turns on two wooden hinge pins, with no metal hardware. Engraving works on every panel, including the lid.
 - **
 
 ### Flex Box
-- 
+- Box with two rounded side panels and one wall that bends around them, using rows of short cuts (a living hinge).
 - **
 
 ## "A" Material 
@@ -32,15 +32,15 @@ Sarah Rawls - smr23a Akram Idriss - ami22a Isaac England - ile22a
 ## Other
 
 ### Remove UI
-- 
-- 
+- Remove the JavaFX window, so the app runs from the terminal: a question menu, or everything on one line.
+- Print a preview of the cut sheet in the terminal after saving.
 
 ### Bugfix One
 - Adjust width of based box inserts to accomodate the width of the wood.
 - *One Point*
 
 ### Allow for File Renaming
-- 
-- 
+- Let the user name the saved file, or make a name from the box and its sizes (for example `simple_box_100x80x60_t5.svg`).
+- `--output` chooses where the file is saved; without it, files go to Downloads.
 
 # What does this mean / Point System Decoding?
