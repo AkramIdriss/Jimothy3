@@ -1,8 +1,11 @@
 <!--
 
-masterStoryList.md general estimates on how long things will take as long as.
+masterStoryList.md 
+general estimates on how long things will take as long as.
 
-Sarah Rawls - smr23a Akram Idriss - ami22a Isaac England - ile22a
+Sarah Rawls - smr23a 
+Akram Idriss - ami22a 
+Isaac England - ile22a
 
 -->
 # Master Story List / Estimates
