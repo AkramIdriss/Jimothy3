@@ -91,8 +91,33 @@ public class CrateBoxTest {
         // front edge tabs reach up to y = -T, right edge tabs out to x = floorEdge + T
         assertEquals(frontTabs, count(floor, "V " + mm(-T) + " "));
         assertEquals(sideTabs, count(floor, "H " + mm(floorEdge + T) + " "));
-        // front wall slots start THICKNESS in, where the floor edge starts once the sides are on
-        assertTrue(frontSlots.startsWith("M " + mm(T + CrateBox.tabStarts(floorEdge, 10)[0]) + " "));
+        // front wall slots start THICKNESS in, where the floor edge starts once the sides are on,
+        // less half the fit clearance (the slot is a little bigger than the tab all round)
+        double c = Material.FIT_CLEARANCE / 2;
+        assertTrue(frontSlots.startsWith("M " + mm(T + CrateBox.tabStarts(floorEdge, 10)[0] - c) + " "));
+    }
+
+    /**
+     * Every floor slot is Material.FIT_CLEARANCE longer and taller than the tab that goes in it,
+     * so the floor slides in even when the plywood is a little thicker than 6 mm.
+     */
+    @Test
+    public void floorSlotsHaveFitClearance() {
+        CrateBox.WallShape shape = CrateBox.WallShape.forCrate(200, 200, 10);
+        String slots = CrateBox.makeFloorSlotsPath(0, 0, 300, 200, 10, true, shape);
+        double c = Material.FIT_CLEARANCE;
+        double tab = CrateBox.tabLength(300, 10);
+        double top = shape.slotTop(0, 200);
+
+        // first slot: M x0 y0 H x1 V y1 ...
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("M (-?[\\d.]+) (-?[\\d.]+) H (-?[\\d.]+) V (-?[\\d.]+) ").matcher(slots);
+        assertTrue(m.find());
+        double x0 = Double.parseDouble(m.group(1)), y0 = Double.parseDouble(m.group(2));
+        double x1 = Double.parseDouble(m.group(3)), y1 = Double.parseDouble(m.group(4));
+        assertEquals(tab + c, x1 - x0, 1e-3);
+        assertEquals(T + c, y1 - y0, 1e-3);
+        assertEquals(top - c / 2, y0, 1e-3);   // centred on where the floor sits
     }
 
     /** The floor fits between the side walls: 2 x THICKNESS narrower than the crate. */

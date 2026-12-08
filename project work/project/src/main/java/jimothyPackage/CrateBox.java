@@ -195,7 +195,8 @@ public class CrateBox
         return String.format("C %.3f %.3f %.3f %.3f %.3f %.3f ", mid, y0, mid, y1, x1, y1);
     }
 
-    // the row of slots the floor tabs push through, as closed paths
+    // the row of slots the floor tabs push through, as closed paths, each Material.FIT_CLEARANCE
+    // bigger than its tab so the floor slides in
     // front/back walls (teethOut = false) only hold the floor between the side walls' THICKNESS
     public static String makeFloorSlotsPath(double x, double y, double width, double height, double toothWidth,
                                             boolean teethOut, WallShape shape)
@@ -204,13 +205,14 @@ public class CrateBox
         double length = teethOut ? width : width - 2 * THICKNESS;
         double tab = tabLength(length, toothWidth);
         double slotTop = shape.slotTop(y, height);
+        double c = Material.FIT_CLEARANCE / 2.0; // half the clearance on each side of the tab
 
         StringBuilder path = new StringBuilder();
         for (double s : tabStarts(length, toothWidth))
         {
             if (path.length() > 0) path.append(' ');
             path.append(String.format("M %.3f %.3f H %.3f V %.3f H %.3f Z",
-                    start + s, slotTop, start + s + tab, slotTop + THICKNESS, start + s));
+                    start + s - c, slotTop - c, start + s + tab + c, slotTop + THICKNESS + c, start + s - c));
         }
         return path.toString();
     }

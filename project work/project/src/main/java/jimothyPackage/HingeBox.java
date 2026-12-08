@@ -85,16 +85,33 @@ public class HingeBox
         return teeth;
     }
 
+    /**
+     * Teeth for the short ends of the lid walls. The lid walls are only (lid height - thickness) tall,
+     * so the usual pattern would leave one small tooth a third of the edge long. Here a lone tooth
+     * becomes one big tooth covering the middle of the edge, with a fifth of the edge left solid
+     * above and below it. The lid side walls' end teeth and the lid front/back slots both use this,
+     * so they always match.
+     */
+    public static List<double[]> lidEndTeeth(double length, double toothWidth)
+    {
+        List<double[]> teeth = teeth(length, toothWidth);
+        if (teeth.size() > 1) return teeth;
+        double margin = length / 5.0;
+        return List.of(new double[] { margin, length - margin });
+    }
+
     // Rectangular mortise hole subpaths inside a wall where the bottom/top plate teeth plug in
+    // (each hole is Material.FIT_CLEARANCE bigger than its tooth, so the tooth slides in)
     private static String appendMortiseHoles(double originX, double originY, double length, double holeCenterY, double toothWidth)
     {
         double t = THICKNESS;
-        double y0 = originY + holeCenterY - t / 2.0;
-        double y1 = originY + holeCenterY + t / 2.0;
+        double c = Material.FIT_CLEARANCE / 2.0;
+        double y0 = originY + holeCenterY - t / 2.0 - c;
+        double y1 = originY + holeCenterY + t / 2.0 + c;
         StringBuilder sb = new StringBuilder();
         for (double[] tooth : teeth(length, toothWidth)) {
-            double x0 = originX + tooth[0];
-            double x1 = originX + tooth[1];
+            double x0 = originX + tooth[0] - c;
+            double x1 = originX + tooth[1] + c;
             sb.append(String.format(" M %.3f %.3f L %.3f %.3f L %.3f %.3f L %.3f %.3f Z",
                     x0, y0, x1, y0, x1, y1, x0, y1));
         }
@@ -160,11 +177,13 @@ public class HingeBox
         // Top horizontal mortise slots for Lid Plate
         holes.append(appendMortiseHoles(x + 2 * t, y, lidPlateWidth, t * 0.5, toothWidth));
 
-        // Left & Right vertical mortise slots (inset by 1*t, doubled width to 2*t)
-        for (double[] tooth : teeth(lidWallHeight, toothWidth)) 
+        // Left & Right vertical mortise slots (inset by 1*t, doubled width to 2*t),
+        // matching the lid side walls' big end teeth, plus the fit clearance top and bottom
+        double c = Material.FIT_CLEARANCE / 2.0;
+        for (double[] tooth : lidEndTeeth(lidWallHeight, toothWidth)) 
         {
-            double y0 = y + tooth[0];
-            double y1 = y + tooth[1];
+            double y0 = y + tooth[0] - c;
+            double y1 = y + tooth[1] + c;
             
             // Left slot: spans from (x + t) to (x + 3 * t)
             holes.append(String.format(" M %.3f %.3f L %.3f %.3f L %.3f %.3f L %.3f %.3f Z", 
@@ -233,7 +252,7 @@ public class HingeBox
         pen.lineTo(depth, 0);
 
         // RIGHT EDGE (back of lid) - protruding finger teeth down to lid rim
-        for (double[] tooth : teeth(lidWallHeight, toothWidth)) {
+        for (double[] tooth : lidEndTeeth(lidWallHeight, toothWidth)) {
             pen.lineTo(depth, tooth[0]);
             pen.lineTo(depth + t, tooth[0]);
             pen.lineTo(depth + t, tooth[1]);
@@ -250,7 +269,7 @@ public class HingeBox
         pen.lineTo(0, lidWallHeight);
 
         // LEFT EDGE (front of lid) - protruding finger teeth
-        for (double[] tooth : teeth(lidWallHeight, toothWidth)) {
+        for (double[] tooth : lidEndTeeth(lidWallHeight, toothWidth)) {
             pen.lineTo(0, lidWallHeight - tooth[0]);
             pen.lineTo(-t, lidWallHeight - tooth[0]);
             pen.lineTo(-t, lidWallHeight - tooth[1]);
