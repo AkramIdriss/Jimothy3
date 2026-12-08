@@ -50,7 +50,7 @@ Isaac England - ile22a
 
 Each story ends with its estimate, either as calendar time or in points.
 
-- **One point** is a small, well-understood change, about 2 days of work (the same as the "Bugfix - Width of Tooth Insert" estimate in [Estimates.md](Estimates.md)).
+- **One point** is a small, well-understood change, about 2 days of work (the same as the "Bugfix - Width of Tooth Insert" estimate in [Estimates&Storyboard.md](Estimates&Storyboard.md)).
 - **1 week** is about 6 hours of team work; **2 weeks** is about 12 hours.
 - **"A", "B" and "C" Material** are the grade levels: "C" is what the project needs, "B" adds the harder boxes, and "A" adds the full engraving options.
 
