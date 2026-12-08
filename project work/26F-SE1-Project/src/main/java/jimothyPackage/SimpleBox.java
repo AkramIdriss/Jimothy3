@@ -332,6 +332,10 @@ public class SimpleBox
         // to match the tabs on the front/back and side panels
         double corner = toothWidth * 2 + thickness;
 
+        // each slot is Material.fitClearance() bigger than its tab so the walls slide in,
+        // half the clearance on each side of the tab (like the crate's floor slots)
+        double c = Material.fitClearance() / 2.0;
+
         double topLeftCorner = corner;
         double topRightCorner = corner;
         double bottomRightCorner = corner;
@@ -381,10 +385,10 @@ public class SimpleBox
         
         for (int i = 0; i < totalSegmentsWidth; i++) {
             if (isHole) {
-                path.append(String.format("M %.3f %.3f ", holeX, holeY));
-                path.append(String.format("V %.3f ", holeY + toothDepth));
-                path.append(String.format("H %.3f ", holeX + segmentWidth));
-                path.append(String.format("V %.3f ", holeY));
+                path.append(String.format("M %.3f %.3f ", holeX - c, holeY - c));
+                path.append(String.format("V %.3f ", holeY + toothDepth + c));
+                path.append(String.format("H %.3f ", holeX + segmentWidth + c));
+                path.append(String.format("V %.3f ", holeY - c));
                 path.append("Z ");
             }
             holeX += segmentWidth;
@@ -398,10 +402,10 @@ public class SimpleBox
         
         for (int i = 0; i < totalSegmentsDepth; i++) {
             if (isHole) {
-                path.append(String.format("M %.3f %.3f ", holeX - toothDepth, holeY));
-                path.append(String.format("H %.3f ", holeX));
-                path.append(String.format("V %.3f ", holeY + segmentDepth));
-                path.append(String.format("H %.3f ", holeX - toothDepth));
+                path.append(String.format("M %.3f %.3f ", holeX - toothDepth - c, holeY - c));
+                path.append(String.format("H %.3f ", holeX + c));
+                path.append(String.format("V %.3f ", holeY + segmentDepth + c));
+                path.append(String.format("H %.3f ", holeX - toothDepth - c));
                 path.append("Z ");
             }
             holeY += segmentDepth;
@@ -415,10 +419,10 @@ public class SimpleBox
         
         for (int i = 0; i < totalSegmentsWidth; i++) {
             if (isHole) {
-                path.append(String.format("M %.3f %.3f ", holeX - segmentWidth, holeY - toothDepth));
-                path.append(String.format("H %.3f ", holeX));
-                path.append(String.format("V %.3f ", holeY));
-                path.append(String.format("H %.3f ", holeX - segmentWidth));
+                path.append(String.format("M %.3f %.3f ", holeX - segmentWidth - c, holeY - toothDepth - c));
+                path.append(String.format("H %.3f ", holeX + c));
+                path.append(String.format("V %.3f ", holeY + c));
+                path.append(String.format("H %.3f ", holeX - segmentWidth - c));
                 path.append("Z ");
             }
             holeX -= segmentWidth;
@@ -432,10 +436,10 @@ public class SimpleBox
         
         for (int i = 0; i < totalSegmentsDepth; i++) {
             if (isHole) {
-                path.append(String.format("M %.3f %.3f ", holeX, holeY - segmentDepth));
-                path.append(String.format("H %.3f ", holeX + toothDepth));
-                path.append(String.format("V %.3f ", holeY));
-                path.append(String.format("H %.3f ", holeX));
+                path.append(String.format("M %.3f %.3f ", holeX - c, holeY - segmentDepth - c));
+                path.append(String.format("H %.3f ", holeX + toothDepth + c));
+                path.append(String.format("V %.3f ", holeY + c));
+                path.append(String.format("H %.3f ", holeX - c));
                 path.append("Z ");
             }
             holeY -= segmentDepth;

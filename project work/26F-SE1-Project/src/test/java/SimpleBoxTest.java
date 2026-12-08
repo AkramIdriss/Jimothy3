@@ -168,6 +168,73 @@ public class SimpleBoxTest {
     }
 
     /**
+     * Every bottom slot is Material.fitClearance() longer and wider than the tab that goes
+     * in it, half on each side, so the walls slide in even when the plywood is a little
+     * thicker than nominal. Checked against the front panel's real bottom tabs: for a
+     * 100 x 80 box, the front's tabs hang below its bottom edge (y = 60 .. 60 + T), and
+     * the bottom's front row of slots must be each tab grown by half the clearance all round.
+     */
+    @Test
+    public void bottomSlotsHaveFitClearanceAroundTheFrontTabs() {
+        double c = Material.fitClearance();
+        String front = SimpleBox.makeFrontPanelPath(0, 0, 100, 60, 5);
+        String bottom = SimpleBox.makeBottomPanelPath(0, 0, 100, 80, 5);
+
+        // the front's bottom tabs: horizontal runs along y = 60 + T, as [left, right]
+        java.util.List<double[]> tabs = new java.util.ArrayList<>();
+        double x = 0, y = 0;
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("([MHV]) (-?[\\d.]+)(?: (-?[\\d.]+))?").matcher(front);
+        while (m.find()) {
+            double px = x;
+            switch (m.group(1)) {
+                case "M" -> { x = Double.parseDouble(m.group(2)); y = Double.parseDouble(m.group(3)); }
+                case "H" -> x = Double.parseDouble(m.group(2));
+                default  -> y = Double.parseDouble(m.group(2));
+            }
+            if (m.group(1).equals("H") && Math.abs(y - (60 + T)) < 1e-6) {
+                tabs.add(new double[] { Math.min(px, x), Math.max(px, x) });
+            }
+        }
+        tabs.sort((a, b) -> Double.compare(a[0], b[0]));
+
+        // the bottom's front row of slots: the closed paths that start near y = 0
+        java.util.List<double[]> row = new java.util.ArrayList<>();
+        for (String part : bottom.split("(?=M )")) {
+            double[] b = xyBounds(part);
+            if (part.contains("Z") && Math.abs(b[1] - (-c / 2)) < 1e-3) row.add(b);
+        }
+        row.sort((a, b) -> Double.compare(a[0], b[0]));
+
+        assertEquals("one slot per front tab", tabs.size(), row.size());
+        for (int i = 0; i < tabs.size(); i++) {
+            double[] tab = tabs.get(i), slot = row.get(i);
+            assertEquals(tab[0] - c / 2, slot[0], 1e-3);
+            assertEquals(tab[1] + c / 2, slot[2], 1e-3);
+            assertEquals(-c / 2, slot[1], 1e-3);       // the wall's outer face, less half the clearance
+            assertEquals(T + c / 2, slot[3], 1e-3);    // the wall's inner face, plus half the clearance
+        }
+    }
+
+    /** min x, min y, max x, max y of the points in a path made of M, H, V and Z commands */
+    private static double[] xyBounds(String path) {
+        double[] b = { Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE };
+        double x = 0, y = 0;
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("([MHV]) (-?[\\d.]+)(?: (-?[\\d.]+))?").matcher(path);
+        while (m.find()) {
+            switch (m.group(1)) {
+                case "M" -> { x = Double.parseDouble(m.group(2)); y = Double.parseDouble(m.group(3)); }
+                case "H" -> x = Double.parseDouble(m.group(2));
+                default  -> y = Double.parseDouble(m.group(2));
+            }
+            b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y);
+            b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y);
+        }
+        return b;
+    }
+
+    /**
      * The top panel's teeth all point outward by one material thickness from
      * a (width - 2T) x (depth - 2T) body, reaching exactly the outer size it was
      * given. For 112 x 92 (a 100 x 80 body) with 5 mm teeth that is 8 teeth on
