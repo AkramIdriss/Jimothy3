@@ -593,7 +593,7 @@ public class SimpleBox
         
         // SVG header
         svg.append("<?xml version='1.0' encoding='UTF-8'?>\n");
-        svg.append(String.format("<svg viewBox='0 0 %.0f %.0f' ", totalWidth, totalHeight));
+        svg.append(String.format("<svg width='%.0fmm' height='%.0fmm' viewBox='0 0 %.0f %.0f' ", totalWidth, totalHeight, totalWidth, totalHeight));
         svg.append("preserveAspectRatio='xMidYMid meet' ");
         svg.append("xmlns='http://www.w3.org/2000/svg'>\n");
         

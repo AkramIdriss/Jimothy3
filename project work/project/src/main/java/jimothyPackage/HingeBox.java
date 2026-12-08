@@ -101,13 +101,16 @@ public class HingeBox
     }
 
     // Rectangular mortise hole subpaths inside a wall where the bottom/top plate teeth plug in
-    // (each hole is Material.FIT_CLEARANCE bigger than its tooth, so the tooth slides in)
+    // (each hole is Material.FIT_CLEARANCE bigger than its tooth, so the tooth slides in).
+    // The holes sit right on the wall's top or bottom edge, so the extra room in that direction
+    // goes into the wall, never past its edge.
     private static String appendMortiseHoles(double originX, double originY, double length, double holeCenterY, double toothWidth)
     {
         double t = THICKNESS;
         double c = Material.FIT_CLEARANCE / 2.0;
-        double y0 = originY + holeCenterY - t / 2.0 - c;
-        double y1 = originY + holeCenterY + t / 2.0 + c;
+        boolean onTopEdge = holeCenterY < t;
+        double y0 = originY + holeCenterY - t / 2.0 - (onTopEdge ? 0.0 : 2 * c);
+        double y1 = originY + holeCenterY + t / 2.0 + (onTopEdge ? 2 * c : 0.0);
         StringBuilder sb = new StringBuilder();
         for (double[] tooth : teeth(length, toothWidth)) {
             double x0 = originX + tooth[0] - c;
@@ -395,12 +398,12 @@ double totalWidth = Math.max(rightX + depth, Math.max(lidRightX + depth + t, pin
 double totalHeight = r3Y + id + t + padding;
 StringBuilder svg = new StringBuilder();
 svg.append("<?xml version='1.0' encoding='UTF-8'?>\n");
-svg.append(String.format("<svg viewBox='0 0 %.0f %.0f' ", totalWidth, totalHeight));
+svg.append(String.format("<svg width='%.0fmm' height='%.0fmm' viewBox='0 0 %.0f %.0f' ", totalWidth, totalHeight, totalWidth, totalHeight));
 svg.append("preserveAspectRatio='xMidYMid meet' ");
 svg.append("xmlns='http://www.w3.org/2000/svg'>\n");
-svg.append("\n");
+svg.append("<style>\n");
 svg.append("  .label { font-size: 12px; font-family: Arial, sans-serif; fill: #333; }\n");
-svg.append("\n");
+svg.append("</style>\n");
 svg.append("  <g id='cuts' fill='none' stroke='black' stroke-width='0.2'>\n");
 
 // Bottom walls
